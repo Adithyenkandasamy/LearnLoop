@@ -23,6 +23,11 @@ dependencies = [
     "redis>=5.0",
 ]
 
+[project.optional-dependencies]
+transcripts = [
+    "youtube-transcript-api>=1.2",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8.3",
@@ -64,3 +69,6 @@ plugins = ["pydantic.mypy"]
 [[tool.mypy.overrides]]
 module = ["slowapi.*", "sse_starlette.*"]
 ignore_missing_imports = true
+
+[tool.vercel]
+entrypoint = "app/main.py"
