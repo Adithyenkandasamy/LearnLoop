@@ -1,0 +1,199 @@
+import { useState, type FormEvent } from 'react';
+import { Download, Plus, Trash2 } from 'lucide-react';
+import { Button, Card, Input, Textarea } from '@/components/ui';
+import { MarkerNote, TimestampChip } from '@/components/learn';
+import {
+  extractApiErrorMessage,
+  useNoteMutations,
+  type LessonDetailDTO,
+  type NoteDTO,
+} from '@/hooks';
+import { formatTimestamp } from '@/lib/time';
+import { useUiStore } from '@/stores/uiStore';
+
+export function NotesPanel({
+  courseId,
+  lesson,
+  currentTime,
+  mode,
+  onSeek,
+  focusNewNote,
+}: {
+  courseId: string;
+  lesson: LessonDetailDTO;
+  currentTime: number;
+  mode: 'ai' | 'concepts' | 'timestamps' | 'mine';
+  onSeek: (seconds: number) => void;
+  focusNewNote?: number;
+}) {
+  const pushToast = useUiStore((s) => s.pushToast);
+  const { createNote, deleteNote, exportMarkdown } = useNoteMutations(courseId, lesson.id);
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!body.trim()) return;
+    try {
+      await createNote.mutateAsync({
+        video_id: lesson.video_id,
+        topic_id: lesson.topic_id,
+        lesson_id: lesson.id,
+        title: title.trim() || `Note at ${formatTimestamp(currentTime)}`,
+        content_markdown: body.trim(),
+        timestamp_seconds: Math.floor(currentTime),
+      });
+      setTitle('');
+      setBody('');
+      pushToast({ title: 'Note saved', tone: 'success' });
+    } catch (err) {
+      pushToast({ title: 'Could not save note', description: extractApiErrorMessage(err), tone: 'danger' });
+    }
+  };
+
+  const handleExport = async () => {
+    try {
+      const md = await exportMarkdown.mutateAsync();
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'learnloop-notes.md';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      pushToast({ title: 'Export failed', description: extractApiErrorMessage(err), tone: 'danger' });
+    }
+  };
+
+  if (mode === 'ai') {
+    return lesson.ai_notes.length === 0 ? (
+      <Card variant="subtle" className="p-4 text-[13px] text-ink-muted">
+        No AI study notes for this lesson yet. Notes generate when the pipeline runs with your
+        configured LLM provider key (<code className="font-mono">GEMINI_API_KEY</code> or{' '}
+        <code className="font-mono">ANTHROPIC_API_KEY</code>).
+      </Card>
+    ) : (
+      <div className="space-y-3">
+        {lesson.ai_notes.map((note) => (
+          <MarkerNote
+            key={note.id}
+            term={note.title}
+            timestampSeconds={note.timestamp_seconds}
+            onSeek={onSeek}
+          >
+            <p className="whitespace-pre-wrap">{note.content_markdown}</p>
+          </MarkerNote>
+        ))}
+      </div>
+    );
+  }
+
+  if (mode === 'concepts') {
+    return lesson.key_terms.length === 0 ? (
+      <p className="text-[13px] text-ink-muted">No key concepts extracted for this topic yet.</p>
+    ) : (
+      <div className="flex flex-wrap gap-2">
+        {lesson.key_terms.map((term) => (
+          <span key={term} className="marker-underline text-[14px] font-medium text-ink">
+            {term}
+          </span>
+        ))}
+      </div>
+    );
+  }
+
+  if (mode === 'timestamps') {
+    const stamped: NoteDTO[] = [...lesson.ai_notes, ...lesson.user_notes]
+      .filter((n) => typeof n.timestamp_seconds === 'number')
+      .sort((a, b) => (a.timestamp_seconds ?? 0) - (b.timestamp_seconds ?? 0));
+
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center justify-between rounded-sm border border-border bg-bg px-3 py-2 text-[13px]">
+          <span>Lesson start</span>
+          <TimestampChip seconds={lesson.start_seconds} onSeek={onSeek} />
+        </div>
+        {stamped.map((n) => (
+          <div key={n.id} className="flex items-center justify-between gap-2 rounded-sm border border-border bg-bg px-3 py-2 text-[13px]">
+            <span className="truncate">{n.title}</span>
+            <TimestampChip seconds={n.timestamp_seconds!} onSeek={onSeek} />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <form onSubmit={handleSave} className="space-y-2.5 border-b border-dashed border-border pb-4">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+            New note at {formatTimestamp(currentTime)}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            leftIcon={<Download className="h-3.5 w-3.5" strokeWidth={1.5} />}
+            onClick={handleExport}
+          >
+            Export .md
+          </Button>
+        </div>
+        <Input
+          placeholder="Title (optional)"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <Textarea
+          key={focusNewNote}
+          rows={3}
+          autoFocus={Boolean(focusNewNote)}
+          placeholder="Capture a thought linked to this moment..."
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
+        <Button
+          type="submit"
+          size="sm"
+          variant="primary"
+          className="w-full"
+          loading={createNote.isPending}
+          disabled={!body.trim()}
+          leftIcon={<Plus className="h-3.5 w-3.5" strokeWidth={1.5} />}
+        >
+          Save note
+        </Button>
+      </form>
+
+      <div className="space-y-2.5">
+        {lesson.user_notes.length === 0 ? (
+          <p className="text-[13px] text-ink-muted">No personal notes on this lesson yet.</p>
+        ) : (
+          lesson.user_notes.map((n) => (
+            <Card key={n.id} className="p-3 space-y-1.5">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[13px] font-semibold text-ink">{n.title}</p>
+                <div className="flex items-center gap-1 shrink-0">
+                  {typeof n.timestamp_seconds === 'number' && (
+                    <TimestampChip seconds={n.timestamp_seconds} onSeek={onSeek} />
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Delete note"
+                    onClick={() => deleteNote.mutate(n.id)}
+                    className="rounded-sm p-1 text-ink-muted hover:text-danger"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </button>
+                </div>
+              </div>
+              <p className="text-[13px] text-ink-muted whitespace-pre-wrap">{n.content_markdown}</p>
+            </Card>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}

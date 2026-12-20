@@ -1,0 +1,732 @@
+"""Native Gemini YouTube video-understanding workflow helpers for job_worker."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections.abc import Callable
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.core.config import get_settings
+from app.models.course import Course, Transcript, Video
+from app.models.curriculum import Lesson, Subtopic, Topic
+from app.models.enums import (
+    CourseStatus,
+    JobStage,
+    QuestionType,
+    QuizDifficulty,
+    ScheduleDayStatus,
+    ScheduleItemType,
+    ScheduleStatus,
+    TranscriptSource,
+)
+from app.models.learning import Note, Quiz, QuizQuestion
+from app.models.schedule import ProcessingJob, ScheduleDay, ScheduleDayItem, StudySchedule
+from app.repositories.course import (
+    CourseRepository,
+    TranscriptRepository,
+    VideoRepository,
+)
+from app.repositories.curriculum import LessonRepository, SubtopicRepository, TopicRepository
+from app.repositories.schedule import StudyScheduleRepository
+from app.services.llm.gemini import GEMINI_MAX_VIDEO_OFFSET_SECONDS, GeminiLLMProvider
+from app.services.llm.provider import LLMError, LLMProvider, LLMProviderError
+from app.services.pipeline.runner import PipelineRunner
+from app.services.pipeline.types import PipelineCheckpoint, PipelineResult
+from app.services.pipeline.video_runner import (
+    VideoAnalysisInput,
+    VideoAnalysisRunner,
+    VideoCapableLLM,
+)
+from app.services.scheduler.dp_scheduler import schedule_topics
+from app.services.scheduler.types import ScheduleConfig, SubtopicSpec, TopicSpec
+from app.services.transcripts.fallback import (
+    FALLBACK_ELIGIBLE_CODES,
+    AudioTranscriber,
+    attempt_video_content_fallback,
+)
+from app.services.transcripts.provider import TranscriptData, TranscriptError, TranscriptProvider
+from app.services.youtube.client import YouTubeClient, YouTubeError
+from app.services.youtube.url_parser import VideoChapter
+
+logger = logging.getLogger(__name__)
+
+_STAGE_TO_JOB_STAGE: dict[str, JobStage] = {
+    "fetching_metadata": JobStage.FETCHING_METADATA,
+    "fetching_transcript": JobStage.FETCHING_TRANSCRIPT,
+    "segmenting": JobStage.SEGMENTING,
+    "outlining": JobStage.OUTLINING,
+    "reconciling": JobStage.RECONCILING,
+    "validating": JobStage.VALIDATING,
+    "generating_notes": JobStage.GENERATING_NOTES,
+    "generating_quizzes": JobStage.GENERATING_QUIZZES,
+    "scheduling": JobStage.SCHEDULING,
+    "completed": JobStage.COMPLETED,
+}
+
+
+def build_video_chapters(video: Video) -> list[VideoChapter]:
+    chapters: list[VideoChapter] = []
+    for idx, item in enumerate(video.chapters or []):
+        start = item.get("start_seconds")
+        title = item.get("title")
+        if start is None or not title:
+            continue
+        end_val = item.get("end_seconds")
+        chapters.append(
+            VideoChapter(
+                index=idx,
+                title=str(title),
+                start_seconds=int(float(str(start))),
+                end_seconds=int(float(str(end_val))) if end_val is not None else None,
+            )
+        )
+    return chapters
+
+
+def persist_course_results(
+    db: Session,
+    *,
+    user_id: UUID,
+    course: Course,
+    video_results: list[tuple[Video, PipelineResult]],
+    daily_target_minutes: int,
+    study_weekdays: list[int] | None = None,
+) -> None:
+    """Persist one or more videos' PipelineResults and schedule the full course."""
+    topic_repo = TopicRepository(db)
+    subtopic_repo = SubtopicRepository(db)
+    lesson_repo = LessonRepository(db)
+    schedule_repo = StudyScheduleRepository(db)
+
+    for old_topic in topic_repo.list_for_course(user_id, course.id):
+        db.delete(old_topic)
+    db.flush()
+
+    global_idx = 0
+    topic_specs: list[TopicSpec] = []
+    raw_prereqs_by_topic_id: dict[UUID, list[str]] = {}
+    local_to_db_by_video: list[tuple[UUID, dict[str, UUID]]] = []
+
+    for video, result in video_results:
+        local_topic_map: dict[str, Topic] = {}
+        local_lesson_map: dict[str, Lesson] = {}
+        local_to_db: dict[str, UUID] = {}
+
+        fallback_duration = max(float(video.duration_seconds or 600), 60.0)
+        num_topics = max(len(result.validation.topics), 1)
+        slice_len = fallback_duration / num_topics
+
+        for v_idx, v_topic in enumerate(result.validation.topics):
+            t_start = (
+                float(v_topic.start_seconds)
+                if v_topic.start_seconds is not None
+                else v_idx * slice_len
+            )
+            raw_end = (
+                float(v_topic.end_seconds)
+                if v_topic.end_seconds is not None
+                else (v_idx + 1) * slice_len
+            )
+            t_end = max(raw_end, t_start + 1.0)
+            topic_row = topic_repo.add(
+                Topic(
+                    user_id=user_id,
+                    course_id=course.id,
+                    video_id=video.id,
+                    title=v_topic.title[:240],
+                    summary=v_topic.summary or None,
+                    order_index=global_idx,
+                    start_seconds=t_start,
+                    end_seconds=t_end,
+                    duration_seconds=t_end - t_start,
+                    prerequisite_topic_ids=[],
+                    prompt_version=result.prompt_version,
+                )
+            )
+            local_topic_map[v_topic.id] = topic_row
+            local_to_db[v_topic.id] = topic_row.id
+            raw_prereqs_by_topic_id[topic_row.id] = list(v_topic.prerequisite_ids)
+
+            sub_specs: list[SubtopicSpec] = []
+            sub_slice = (t_end - t_start) / max(len(v_topic.subtopics), 1)
+            for s_idx, v_sub in enumerate(v_topic.subtopics):
+                s_start = (
+                    float(v_sub.start_seconds)
+                    if v_sub.start_seconds is not None
+                    else t_start + s_idx * sub_slice
+                )
+                s_raw_end = (
+                    float(v_sub.end_seconds)
+                    if v_sub.end_seconds is not None
+                    else t_start + (s_idx + 1) * sub_slice
+                )
+                s_end = max(s_raw_end, s_start + 1.0)
+                sub_row = subtopic_repo.add(
+                    Subtopic(
+                        user_id=user_id,
+                        course_id=course.id,
+                        topic_id=topic_row.id,
+                        video_id=video.id,
+                        title=v_sub.title[:240],
+                        summary=v_sub.summary or None,
+                        order_index=s_idx,
+                        start_seconds=s_start,
+                        end_seconds=s_end,
+                        duration_seconds=s_end - s_start,
+                    )
+                )
+                sub_specs.append(
+                    SubtopicSpec(
+                        id=str(sub_row.id),
+                        title=sub_row.title,
+                        start_seconds=round(s_start),
+                        end_seconds=max(round(s_end), round(s_start) + 1),
+                    )
+                )
+
+            lesson_row = lesson_repo.add(
+                Lesson(
+                    user_id=user_id,
+                    course_id=course.id,
+                    video_id=video.id,
+                    topic_id=topic_row.id,
+                    title=topic_row.title,
+                    order_index=global_idx,
+                    start_seconds=t_start,
+                    end_seconds=t_end,
+                    duration_seconds=t_end - t_start,
+                )
+            )
+            local_lesson_map[v_topic.id] = lesson_row
+            topic_specs.append(
+                TopicSpec(
+                    id=str(topic_row.id),
+                    title=topic_row.title,
+                    order_index=global_idx,
+                    start_seconds=round(t_start),
+                    end_seconds=max(round(t_end), round(t_start) + 1),
+                    subtopics=sub_specs,
+                    prerequisite_ids=[],
+                    lesson_id=str(lesson_row.id),
+                )
+            )
+            global_idx += 1
+
+        local_to_db_by_video.append((video.id, local_to_db))
+
+        for note_data in result.notes:
+            target_topic = local_topic_map.get(note_data.topic_id)
+            target_lesson = local_lesson_map.get(note_data.topic_id)
+            if target_topic is None:
+                continue
+            lines = [note_data.summary]
+            if note_data.key_points:
+                lines.append(
+                    "\n### Key Points\n" + "\n".join(f"- {pt}" for pt in note_data.key_points)
+                )
+            if note_data.recap:
+                lines.append(f"\n### Recap\n{note_data.recap}")
+            key_terms = [kt.term for kt in note_data.key_terms]
+            target_topic.key_terms = key_terms
+            db.add(
+                Note(
+                    user_id=user_id,
+                    course_id=course.id,
+                    video_id=video.id,
+                    topic_id=target_topic.id,
+                    lesson_id=target_lesson.id if target_lesson else None,
+                    title=note_data.title[:240],
+                    content_markdown="\n".join(lines),
+                    key_terms=key_terms,
+                    timestamp_seconds=target_topic.start_seconds,
+                    is_ai_generated=True,
+                )
+            )
+
+        for quiz_data in result.quizzes:
+            target_topic = local_topic_map.get(quiz_data.topic_id)
+            target_lesson = local_lesson_map.get(quiz_data.topic_id)
+            if target_topic is None or not quiz_data.questions:
+                continue
+            verified_questions = [q for q in quiz_data.questions if q.verified]
+            dropped_count = len(quiz_data.questions) - len(verified_questions)
+            if dropped_count > 0:
+                logger.warning(
+                    "Course %s topic %s: dropped %d/%d unverified quiz questions "
+                    "during persistence.",
+                    course.id,
+                    target_topic.title,
+                    dropped_count,
+                    len(quiz_data.questions),
+                )
+            if not verified_questions:
+                continue
+            quiz_row = Quiz(
+                user_id=user_id,
+                course_id=course.id,
+                topic_id=target_topic.id,
+                lesson_id=target_lesson.id if target_lesson else None,
+                title=f"{target_topic.title} Quiz"[:240],
+                difficulty=QuizDifficulty.MEDIUM,
+                is_ai_generated=True,
+                prompt_version=result.prompt_version,
+            )
+            db.add(quiz_row)
+            db.flush()
+            for q_idx, q in enumerate(verified_questions):
+                correct_answer = (
+                    q.options[q.correct_index] if 0 <= q.correct_index < len(q.options) else ""
+                )
+                db.add(
+                    QuizQuestion(
+                        user_id=user_id,
+                        quiz_id=quiz_row.id,
+                        order_index=q_idx,
+                        question_type=QuestionType.MULTIPLE_CHOICE,
+                        prompt=q.question,
+                        options=list(q.options),
+                        correct_answer=correct_answer,
+                        explanation=q.explanation,
+                        evidence_quote=q.evidence_quote or None,
+                        evidence_timestamp_seconds=(
+                            q.evidence_timestamp
+                            if q.evidence_timestamp is not None and q.evidence_timestamp >= 0
+                            else None
+                        ),
+                    )
+                )
+
+    # Resolve local prerequisite IDs -> real DB Topic UUID strings per video.
+    prereq_map_by_db_id: dict[str, list[str]] = {}
+    for _, local_to_db in local_to_db_by_video:
+        for _local_id, db_id in local_to_db.items():
+            resolved = [
+                str(local_to_db[p])
+                for p in raw_prereqs_by_topic_id.get(db_id, [])
+                if p in local_to_db and local_to_db[p] != db_id
+            ]
+            if resolved:
+                topic_obj = topic_repo.get_by_id(user_id, db_id)
+                if topic_obj is not None:
+                    topic_obj.prerequisite_topic_ids = resolved
+                prereq_map_by_db_id[str(db_id)] = resolved
+
+    resolved_specs = [
+        TopicSpec(
+            id=sp.id,
+            title=sp.title,
+            order_index=sp.order_index,
+            start_seconds=sp.start_seconds,
+            end_seconds=sp.end_seconds,
+            subtopics=sp.subtopics,
+            prerequisite_ids=prereq_map_by_db_id.get(sp.id, []),
+            lesson_id=sp.lesson_id,
+        )
+        for sp in topic_specs
+    ]
+
+    if resolved_specs:
+        existing_schedules = schedule_repo.list_for_course(user_id, course.id)
+        next_version = max((s.version for s in existing_schedules), default=0) + 1
+        for prev in existing_schedules:
+            if prev.status == ScheduleStatus.ACTIVE:
+                prev.status = ScheduleStatus.SUPERSEDED
+        weekdays_set = frozenset(int(d) for d in study_weekdays) if study_weekdays else None
+        plan = schedule_topics(
+            resolved_specs,
+            ScheduleConfig(target_minutes=daily_target_minutes, study_weekdays=weekdays_set),
+        )
+        sched = StudySchedule(
+            user_id=user_id,
+            course_id=course.id,
+            version=next_version,
+            status=ScheduleStatus.ACTIVE,
+            target_daily_minutes=daily_target_minutes,
+            tolerance_pct=35,
+            total_days=len(plan.days),
+            total_duration_seconds=float(plan.total_seconds),
+        )
+        db.add(sched)
+        db.flush()
+        for day in plan.days:
+            day_row = ScheduleDay(
+                user_id=user_id,
+                schedule_id=sched.id,
+                day_number=day.day_number,
+                scheduled_date=day.study_date,
+                title=f"Day {day.day_number}",
+                total_duration_seconds=float(day.total_seconds),
+                is_overflow=day.overflow_seconds > 0,
+                overflow_seconds=float(day.overflow_seconds),
+                reason_code=",".join(day.reason_codes) if day.reason_codes else None,
+                explanation=day.explanation,
+                status=ScheduleDayStatus.PENDING,
+            )
+            db.add(day_row)
+            db.flush()
+            for item_idx, item in enumerate(day.items):
+                db.add(
+                    ScheduleDayItem(
+                        user_id=user_id,
+                        schedule_day_id=day_row.id,
+                        topic_id=UUID(item.topic_id),
+                        lesson_id=UUID(item.lesson_id) if item.lesson_id else None,
+                        item_type=(
+                            ScheduleItemType.SUBTOPIC_PART
+                            if item.part_index is not None
+                            else ScheduleItemType.TOPIC
+                        ),
+                        title=item.display_title[:240],
+                        part_label=(
+                            f"Part {item.part_index} of {item.part_total}"
+                            if item.part_index and item.part_total
+                            else None
+                        ),
+                        order_index=item_idx,
+                        start_seconds=float(item.start_seconds),
+                        end_seconds=float(item.end_seconds),
+                        duration_seconds=float(item.duration_seconds),
+                    )
+                )
+
+    course.status = CourseStatus.READY
+    course.error_message = None
+
+
+def resolve_video_llm(llm_factory: Callable[[], LLMProvider] | None) -> VideoCapableLLM:
+    """Ensure active provider supports native Gemini YouTube video understanding."""
+    if llm_factory is not None:
+        candidate = llm_factory()
+        if not hasattr(candidate, "generate_structured_from_video"):
+            raise LLMError(
+                "Configured LLM provider does not support native YouTube video analysis. "
+                "Set LLM_PROVIDER=gemini with a valid GEMINI_API_KEY, or upload a transcript."
+            )
+        return candidate
+
+    settings = get_settings()
+    if settings.llm_provider != "gemini":
+        err = LLMError(
+            f"Native transcript-free YouTube video analysis requires LLM_PROVIDER=gemini "
+            f"(current: {settings.llm_provider}). Set LLM_PROVIDER=gemini with GEMINI_API_KEY, "
+            "or upload an SRT/VTT transcript."
+        )
+        err.code = "llm_video_provider_required"
+        err.http_status = 503
+        raise err
+    if not settings.gemini_api_key or not settings.gemini_api_key.strip():
+        err = LLMError(
+            "GEMINI_API_KEY is not configured. Set GEMINI_API_KEY to analyze YouTube videos "
+            "automatically without uploading a transcript."
+        )
+        err.code = "llm_api_key_missing"
+        err.http_status = 503
+        raise err
+    return GeminiLLMProvider(api_key=settings.gemini_api_key, model=settings.gemini_model)
+
+
+def _persist_fallback_transcript(
+    factory: sessionmaker[Session],
+    *,
+    user_id: UUID,
+    video_id: UUID,
+    transcript: TranscriptData,
+) -> None:
+    with factory() as tx_db:
+        repo = TranscriptRepository(tx_db)
+        existing = repo.get_by_video_and_hash(user_id, video_id, transcript.transcript_hash)
+        if existing is not None:
+            return
+        repo.add(
+            Transcript(
+                user_id=user_id,
+                video_id=video_id,
+                source=TranscriptSource.UNOFFICIAL,
+                language=transcript.language,
+                has_timestamps=transcript.has_timestamps,
+                content_hash=transcript.transcript_hash,
+                raw_text=transcript.full_text,
+                segments=[
+                    {
+                        "index": s.index,
+                        "text": s.text,
+                        "start_seconds": s.start_seconds,
+                        "end_seconds": s.end_seconds,
+                    }
+                    for s in transcript.segments
+                ],
+                word_count=len(transcript.full_text.split()),
+            )
+        )
+        tx_db.commit()
+
+
+async def run_gemini_video_course(
+    *,
+    factory: sessionmaker[Session],
+    job_id: UUID,
+    user_id: UUID,
+    course_id: UUID,
+    video_ids: list[UUID],
+    initial_checkpoint: dict[str, Any],
+    daily_target_minutes: int,
+    study_weekdays: list[int] | None,
+    llm: VideoCapableLLM,
+    start_time_seconds: int = 0,
+    inter_video_delay_seconds: float = 0.0,
+    transcript_provider: TranscriptProvider | None = None,
+    audio_transcriber: AudioTranscriber | None = None,
+) -> list[tuple[UUID, PipelineResult]]:
+    """Analyze every video in playlist order with per-video checkpoint/resume."""
+    state: dict[str, Any] = dict(initial_checkpoint)
+    state["analysis_mode"] = "gemini_video"
+    state["daily_target_minutes"] = daily_target_minutes
+    state["study_weekdays"] = study_weekdays
+    state["start_time_seconds"] = max(0, int(start_time_seconds))
+    state["playlist_total_count"] = len(video_ids)
+
+    completed_ids: list[str] = list(state.get("completed_video_ids") or [])
+    results_json: dict[str, dict[str, Any]] = dict(state.get("video_results_by_id") or {})
+    video_checkpoints: dict[str, dict[str, Any]] = dict(state.get("video_checkpoints") or {})
+    total = max(len(video_ids), 1)
+
+    def _persist_state(stage_name: str, overall_pct: int, msg: str) -> None:
+        state["completed_video_ids"] = completed_ids
+        state["video_results_by_id"] = results_json
+        state["video_checkpoints"] = video_checkpoints
+        state["playlist_completed_count"] = len(completed_ids)
+        with factory() as cp_db:
+            cp_job = cp_db.scalar(select(ProcessingJob).where(ProcessingJob.id == job_id))
+            if cp_job is None:
+                return
+            cp_job.checkpoint_data = dict(state)
+            cp_job.stage = _STAGE_TO_JOB_STAGE.get(stage_name, JobStage.OUTLINING)
+            cp_job.progress_pct = max(0, min(95, overall_pct))
+            cp_job.message = msg[:500]
+            cp_db.commit()
+        logger.info(
+            "Job %s stage=%s progress=%d%% msg=%s",
+            job_id,
+            stage_name,
+            max(0, min(95, overall_pct)),
+            msg[:160],
+        )
+
+    ordered_results: list[tuple[UUID, PipelineResult]] = []
+
+    for idx, vid in enumerate(video_ids):
+        vid_key = str(vid)
+        if vid_key in completed_ids and vid_key in results_json:
+            ordered_results.append((vid, PipelineResult.model_validate(results_json[vid_key])))
+            continue
+
+        if idx > 0 and inter_video_delay_seconds > 0:
+            await asyncio.sleep(inter_video_delay_seconds)
+
+        with factory() as v_db:
+            video = VideoRepository(v_db).get_by_id(user_id, vid)
+            if video is None:
+                continue
+            if video.duration_seconds == 0:
+                settings = get_settings()
+                if settings.youtube_api_key and settings.youtube_api_key.strip():
+                    _persist_state(
+                        "fetching_metadata",
+                        max(5, int((idx / total) * 90)),
+                        f"Fetching metadata for '{video.title}'...",
+                    )
+                    try:
+                        yt_meta = await YouTubeClient(
+                            api_key=settings.youtube_api_key,
+                            timeout=15.0,
+                        ).get_video(video.youtube_video_id)
+                    except YouTubeError as exc:
+                        logger.warning(
+                            "Job %s could not refresh YouTube metadata for %s (%s): %s",
+                            job_id,
+                            video.youtube_video_id,
+                            exc.code,
+                            exc.message,
+                        )
+                        yt_meta = None
+                    if yt_meta is not None:
+                        video.duration_seconds = yt_meta.duration_seconds
+                        video.description = video.description or yt_meta.description or None
+                        if not video.chapters and yt_meta.chapters:
+                            video.chapters = [
+                                {
+                                    "index": ch.index,
+                                    "title": ch.title,
+                                    "start_seconds": ch.start_seconds,
+                                    "end_seconds": ch.end_seconds,
+                                }
+                                for ch in yt_meta.chapters
+                            ]
+                        v_db.commit()
+                        v_db.refresh(video)
+            resolved_dur = video.duration_seconds if video.duration_seconds > 0 else 600
+            video_start = max(0, int(start_time_seconds)) if len(video_ids) == 1 else 0
+            if video_start >= resolved_dur:
+                err = LLMError(
+                    f"Selected starting point ({video_start}s) must be shorter than "
+                    f"video duration ({resolved_dur}s)."
+                )
+                err.code = "invalid_start_time"
+                err.http_status = 422
+                raise err
+            v_input = VideoAnalysisInput(
+                video_id=video.youtube_video_id,
+                video_url=video.source_url,
+                title=video.title,
+                duration_seconds=resolved_dur,
+                description=video.description or "",
+                chapters=build_video_chapters(video),
+                start_time_seconds=video_start,
+            )
+
+        base_pct = int((idx / total) * 90)
+        span_pct = max(1, int(90 / total))
+
+        def _on_progress(
+            stage_name: str,
+            stage_pct: int,
+            cp_dict: dict[str, Any],
+            *,
+            _vid_key: str = vid_key,
+            _base: int = base_pct,
+            _span: int = span_pct,
+            _idx: int = idx,
+            _title: str = v_input.title,
+        ) -> None:
+            video_checkpoints[_vid_key] = cp_dict
+            overall = _base + int((stage_pct / 100.0) * _span)
+            prefix = f"[{_idx + 1}/{len(video_ids)}] " if len(video_ids) > 1 else ""
+            _persist_state(
+                stage_name,
+                overall,
+                f"{prefix}Analyzing '{_title}': {stage_name.replace('_', ' ')}",
+            )
+
+        logger.info(
+            "Job %s analyzing video %d/%d (%s, duration=%ds, start=%ds)",
+            job_id,
+            idx + 1,
+            len(video_ids),
+            v_input.video_id,
+            v_input.duration_seconds,
+            v_input.start_time_seconds,
+        )
+        runner = VideoAnalysisRunner(llm, on_stage_progress=_on_progress)
+        saved_cp = video_checkpoints.get(vid_key)
+        try:
+            if v_input.duration_seconds > GEMINI_MAX_VIDEO_OFFSET_SECONDS:
+                offset_err = LLMError(
+                    f"Video duration ({v_input.duration_seconds}s) exceeds Gemini YouTube "
+                    f"URL offset limit of 16:39:59 ({GEMINI_MAX_VIDEO_OFFSET_SECONDS}s)."
+                )
+                offset_err.code = "llm_video_offset_exceeded"
+                offset_err.http_status = 422
+                raise offset_err
+            res = await runner.run(v_input, checkpoint=saved_cp)
+        except LLMError as exc:
+            if exc.code not in FALLBACK_ELIGIBLE_CODES:
+                raise
+            logger.warning(
+                "Job %s video %s Gemini analysis failed (%s); attempting content fallbacks.",
+                job_id,
+                v_input.video_id,
+                exc.code,
+            )
+            _persist_state(
+                "fetching_transcript",
+                base_pct,
+                f"Gemini video analysis unavailable ({exc.code}); checking transcript fallback...",
+            )
+            settings = get_settings()
+            try:
+                fb_tx, fb_mode = await attempt_video_content_fallback(
+                    video_id=v_input.video_id,
+                    video_url=v_input.video_url,
+                    primary_error_code=exc.code,
+                    primary_error_message=exc.message,
+                    start_time_seconds=v_input.start_time_seconds,
+                    unofficial_enabled=settings.enable_unofficial_transcripts,
+                    transcript_provider=transcript_provider,
+                    audio_transcriber=audio_transcriber,
+                    gemini_api_key=settings.gemini_api_key,
+                    gemini_model=settings.gemini_model,
+                )
+            except TranscriptError as fb_exc:
+                combined = LLMProviderError(fb_exc.message)
+                combined.code = exc.code
+                combined.http_status = exc.http_status
+                raise combined from fb_exc
+
+            _persist_fallback_transcript(factory, user_id=user_id, video_id=vid, transcript=fb_tx)
+
+            def _on_tx_stage(
+                tx_cp: PipelineCheckpoint,
+                *,
+                _base: int = base_pct,
+                _span: int = span_pct,
+                _title: str = v_input.title,
+                _mode: str = fb_mode,
+            ) -> None:
+                _persist_state(
+                    tx_cp.current_stage,
+                    _base + int(0.5 * _span),
+                    f"Analyzing '{_title}' via {_mode.replace('_', ' ')}: "
+                    f"{tx_cp.current_stage.replace('_', ' ')}",
+                )
+
+            relevant_chapters = (
+                [
+                    ch
+                    for ch in v_input.chapters
+                    if ch.start_seconds >= v_input.start_time_seconds - 60
+                ]
+                if v_input.start_time_seconds > 0
+                else v_input.chapters
+            )
+            tx_runner = PipelineRunner(llm, on_stage_complete=_on_tx_stage)  # type: ignore[arg-type]
+            tx_res = await tx_runner.run(
+                video_id=v_input.video_id,
+                title=v_input.title,
+                transcript=fb_tx,
+                video_duration_seconds=float(v_input.duration_seconds),
+                chapters=relevant_chapters or None,
+            )
+            res = tx_res.model_copy(update={"analysis_mode": fb_mode})
+        results_json[vid_key] = res.model_dump(mode="json")
+        if vid_key not in completed_ids:
+            completed_ids.append(vid_key)
+        ordered_results.append((vid, res))
+        _persist_state(
+            "generating_quizzes",
+            int(((idx + 1) / total) * 90),
+            f"Completed video {idx + 1} of {len(video_ids)}: {v_input.title}",
+        )
+
+    # Refresh course duration sum when playlist items started at 0.
+    with factory() as dur_db:
+        course = CourseRepository(dur_db).get_by_id(user_id, course_id)
+        if course is not None and course.total_duration_seconds == 0:
+            total_s = 0
+            for v_id, v_res in ordered_results:
+                ends = [t.end_seconds for t in v_res.validation.topics if t.end_seconds is not None]
+                if ends:
+                    max_end = int(max(ends))
+                    v_row = VideoRepository(dur_db).get_by_id(user_id, v_id)
+                    if v_row is not None and v_row.duration_seconds == 0:
+                        v_row.duration_seconds = max_end
+                    total_s += max_end
+            if total_s > 0:
+                course.total_duration_seconds = total_s
+                dur_db.commit()
+
+    return ordered_results

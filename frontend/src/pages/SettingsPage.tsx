@@ -1,0 +1,198 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Download, Trash2 } from 'lucide-react';
+import { AppShell } from '@/components/layout';
+import { Button, Card, Dialog, Input, Select, ThemeToggle } from '@/components/ui';
+import {
+  extractApiErrorMessage,
+  useCurrentUser,
+  useDeleteAccount,
+  useExportUserData,
+  useTimezoneOptions,
+  useUpdatePreferences,
+  useUpdateProfile,
+} from '@/hooks';
+import { useUiStore } from '@/stores/uiStore';
+
+export function SettingsPage() {
+  const navigate = useNavigate();
+  const pushToast = useUiStore((s) => s.pushToast);
+  const { data: user } = useCurrentUser();
+  const timezoneOptions = useTimezoneOptions();
+
+  const updateProfile = useUpdateProfile();
+  const updatePrefs = useUpdatePreferences();
+  const exportData = useExportUserData();
+  const deleteAccount = useDeleteAccount();
+
+  const [displayName, setDisplayName] = useState(user?.display_name ?? '');
+  const [timezone, setTimezone] = useState(user?.preferences?.timezone ?? 'UTC');
+  const [dailyGoal, setDailyGoal] = useState(String(user?.preferences?.daily_goal_minutes ?? 45));
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deletePhrase, setDeletePhrase] = useState('');
+
+  useEffect(() => {
+    if (user) {
+      setDisplayName(user.display_name);
+      if (user.preferences) {
+        setTimezone(user.preferences.timezone);
+        setDailyGoal(String(user.preferences.daily_goal_minutes));
+      }
+    }
+  }, [user]);
+
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault();
+    const goalNum = Number.parseInt(dailyGoal, 10);
+    if (!Number.isFinite(goalNum) || goalNum < 5 || goalNum > 600) {
+      pushToast({ title: 'Daily goal must be 5–600 minutes', tone: 'danger' });
+      return;
+    }
+    try {
+      await updateProfile.mutateAsync({ display_name: displayName.trim() });
+      await updatePrefs.mutateAsync({ timezone, daily_goal_minutes: goalNum });
+      pushToast({ title: 'Settings saved', tone: 'success' });
+    } catch (err) {
+      pushToast({ title: 'Save failed', description: extractApiErrorMessage(err), tone: 'danger' });
+    }
+  };
+
+  const handleExport = async () => {
+    try {
+      const json = await exportData.mutateAsync();
+      const blob = new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'learnloop-export.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      pushToast({ title: 'Export downloaded', tone: 'success' });
+    } catch (err) {
+      pushToast({ title: 'Export failed', description: extractApiErrorMessage(err), tone: 'danger' });
+    }
+  };
+
+  const handleDelete = async () => {
+    try {
+      await deleteAccount.mutateAsync();
+      pushToast({ title: 'Account deleted', tone: 'info' });
+      navigate('/', { replace: true });
+    } catch (err) {
+      pushToast({ title: 'Delete failed', description: extractApiErrorMessage(err), tone: 'danger' });
+    }
+  };
+
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-2xl space-y-6">
+        <header className="space-y-1 border-b border-border pb-4">
+          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
+            Preferences
+          </p>
+          <h1 className="font-serif text-[32px] font-medium leading-tight text-ink">Settings</h1>
+        </header>
+
+        <Card variant="index" className="p-5">
+          <form onSubmit={handleSave} className="space-y-4">
+            <Input
+              label="Display name"
+              required
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+            />
+            <Input label="Email" value={user?.email ?? ''} disabled />
+            <Select
+              label="Timezone"
+              hint="Used for future daily streak boundaries; past dates never shift."
+              options={timezoneOptions}
+              value={timezone}
+              onChange={(e) => setTimezone(e.target.value)}
+            />
+            <Input
+              label="Daily study goal (minutes)"
+              type="number"
+              min={5}
+              max={600}
+              value={dailyGoal}
+              onChange={(e) => setDailyGoal(e.target.value)}
+            />
+            <div className="flex items-center justify-between border-t border-dashed border-border pt-4">
+              <span className="text-[14px] font-medium text-ink">Appearance</span>
+              <ThemeToggle />
+            </div>
+            <div className="flex justify-end pt-2">
+              <Button
+                type="submit"
+                variant="primary"
+                loading={updateProfile.isPending || updatePrefs.isPending}
+              >
+                Save changes
+              </Button>
+            </div>
+          </form>
+        </Card>
+
+        <Card className="p-5 space-y-3">
+          <h2 className="font-serif text-[20px] font-medium text-ink">Your data</h2>
+          <p className="text-[14px] text-ink-muted">
+            Download a JSON copy of your profile, courses, notes, schedules, quizzes, and streak
+            history.
+          </p>
+          <Button
+            variant="secondary"
+            loading={exportData.isPending}
+            leftIcon={<Download className="h-4 w-4" strokeWidth={1.5} />}
+            onClick={handleExport}
+          >
+            Export JSON data
+          </Button>
+        </Card>
+
+        <Card className="p-5 space-y-3 border-danger/45">
+          <h2 className="font-serif text-[20px] font-medium text-danger">Delete account</h2>
+          <p className="text-[14px] text-ink-muted">
+            Permanently deletes your account and all courses, schedules, notes, and learning logs.
+            This action cannot be undone.
+          </p>
+          <Button
+            variant="danger"
+            leftIcon={<Trash2 className="h-4 w-4" strokeWidth={1.5} />}
+            onClick={() => setConfirmDelete(true)}
+          >
+            Delete my account
+          </Button>
+        </Card>
+      </div>
+
+      <Dialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title="Delete your account?"
+        description="Type DELETE below to confirm permanent removal of all your data."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmDelete(false)}>Cancel</Button>
+            <Button
+              variant="danger"
+              disabled={deletePhrase !== 'DELETE'}
+              loading={deleteAccount.isPending}
+              onClick={handleDelete}
+            >
+              Confirm delete
+            </Button>
+          </>
+        }
+      >
+        <Input
+          label="Confirmation"
+          placeholder="DELETE"
+          value={deletePhrase}
+          onChange={(e) => setDeletePhrase(e.target.value)}
+        />
+      </Dialog>
+    </AppShell>
+  );
+}
+
+export default SettingsPage;

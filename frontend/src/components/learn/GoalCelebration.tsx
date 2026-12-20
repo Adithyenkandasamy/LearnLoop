@@ -1,0 +1,95 @@
+import type { CSSProperties } from 'react';
+import { cn } from '@/lib/cn';
+import { FlameIcon } from '@/components/ui/BrandLogo';
+
+export interface GoalCelebrationProps {
+  /** Number of consecutive days in the current streak. */
+  streakDays?: number;
+  title?: string;
+  subtitle?: string;
+  size?: number;
+  active?: boolean;
+  className?: string;
+}
+
+/**
+ * Restrained daily-goal celebration: the LearnLoop SVG ring draws closed
+ * and the custom FlameIcon ignites over 600ms. No confetti or emoji rain;
+ * automatically respects prefers-reduced-motion via CSS classes.
+ */
+export function GoalCelebration({
+  streakDays,
+  title = 'Daily loop closed',
+  subtitle,
+  size = 84,
+  active = true,
+  className,
+}: GoalCelebrationProps) {
+  const strokeWidth = 4.5;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+
+  const ringStyle = {
+    '--ll-ring-start': `${circumference}`,
+  } as CSSProperties;
+
+  return (
+    <div
+      className={cn(
+        'flex flex-col items-center text-center gap-3 py-4 px-5 rounded-md border border-border bg-surface',
+        className,
+      )}
+      role="status"
+      aria-live="polite"
+    >
+      <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+        <svg
+          width={size}
+          height={size}
+          viewBox={`0 0 ${size} ${size}`}
+          className="-rotate-90"
+          aria-hidden="true"
+        >
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke="var(--border)"
+            strokeWidth={strokeWidth}
+          />
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={active ? 0 : circumference}
+            style={ringStyle}
+            className={cn(active && 'll-animate-ring-close')}
+          />
+        </svg>
+        <div
+          className={cn(
+            'absolute flex items-center justify-center',
+            active && 'll-animate-flame-ignite',
+          )}
+        >
+          <FlameIcon size={Math.round(size * 0.42)} active={active} />
+        </div>
+      </div>
+
+      <div className="space-y-1">
+        <h3 className="font-serif text-[20px] font-medium leading-tight text-ink">{title}</h3>
+        {(subtitle || typeof streakDays === 'number') && (
+          <p className="font-mono text-[12px] text-ink-muted tabular-nums">
+            {subtitle ?? `${streakDays} ${streakDays === 1 ? 'day' : 'days'} in a row`}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

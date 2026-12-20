@@ -1,0 +1,53 @@
+"""YouTube URL parsing, chapter extraction, and Data API v3 client."""
+
+from app.services.youtube.client import (
+    AgeRestrictedError,
+    DeletedVideoError,
+    LiveVideoError,
+    MissingApiKeyError,
+    PlaylistItemMetadata,
+    PlaylistMetadata,
+    PlaylistNotFoundError,
+    PrivateVideoError,
+    RegionBlockedError,
+    VideoMetadata,
+    YouTubeAPIError,
+    YouTubeClient,
+    YouTubeError,
+    YouTubeQuotaExceededError,
+    YouTubeTimeoutError,
+    parse_iso8601_duration,
+)
+from app.services.youtube.url_parser import (
+    InvalidYouTubeURLError,
+    ParsedYouTubeURL,
+    VideoChapter,
+    parse_chapters,
+    parse_timestamp_param,
+    parse_youtube_url,
+)
+
+__all__ = [
+    "AgeRestrictedError",
+    "DeletedVideoError",
+    "InvalidYouTubeURLError",
+    "LiveVideoError",
+    "MissingApiKeyError",
+    "ParsedYouTubeURL",
+    "PlaylistItemMetadata",
+    "PlaylistMetadata",
+    "PlaylistNotFoundError",
+    "PrivateVideoError",
+    "RegionBlockedError",
+    "VideoChapter",
+    "VideoMetadata",
+    "YouTubeAPIError",
+    "YouTubeClient",
+    "YouTubeError",
+    "YouTubeQuotaExceededError",
+    "YouTubeTimeoutError",
+    "parse_chapters",
+    "parse_iso8601_duration",
+    "parse_timestamp_param",
+    "parse_youtube_url",
+]

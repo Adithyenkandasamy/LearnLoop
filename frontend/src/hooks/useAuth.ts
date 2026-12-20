@@ -1,0 +1,140 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  api,
+  API_BASE_URL,
+  getAccessToken,
+  setAccessToken,
+  setUnauthorizedHandler,
+} from '@/lib/api';
+import { useUiStore } from '@/stores/uiStore';
+import { useEffect } from 'react';
+import type { AuthTokenResponseDTO, UserDTO } from './apiTypes';
+
+export const AUTH_KEYS = {
+  me: ['auth', 'me'] as const,
+};
+
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  for (const part of document.cookie.split(';')) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(`${name}=`)) {
+      return decodeURIComponent(trimmed.slice(name.length + 1));
+    }
+  }
+  return null;
+}
+
+async function bootstrapSession(): Promise<UserDTO | null> {
+  if (getAccessToken()) {
+    try {
+      return await api.get<UserDTO>('/profile', { skipAuthRefresh: true });
+    } catch {
+      setAccessToken(null);
+    }
+  }
+  const csrf = readCookie('ll_csrf') ?? readCookie('csrf_token');
+  if (!csrf) {
+    return null;
+  }
+  try {
+    const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        'X-CSRF-Token': csrf,
+      },
+    });
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) {
+        document.cookie = 'll_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+      }
+      return null;
+    }
+    const data = (await res.json()) as AuthTokenResponseDTO;
+    setAccessToken(data.access_token);
+    if (data.user.preferences?.theme) {
+      useUiStore.getState().setTheme(data.user.preferences.theme);
+    }
+    return data.user;
+  } catch {
+    return null;
+  }
+}
+
+export function useCurrentUser() {
+  const qc = useQueryClient();
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setAccessToken(null);
+      qc.setQueryData(AUTH_KEYS.me, null);
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [qc]);
+
+  return useQuery({
+    queryKey: AUTH_KEYS.me,
+    queryFn: bootstrapSession,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
+export function useLogin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { email: string; password: string }) =>
+      api.post<AuthTokenResponseDTO>('/auth/login', payload, { skipAuthRefresh: true }),
+    onSuccess: (data) => {
+      setAccessToken(data.access_token);
+      qc.setQueryData(AUTH_KEYS.me, data.user);
+      if (data.user.preferences?.theme) {
+        useUiStore.getState().setTheme(data.user.preferences.theme);
+      }
+    },
+  });
+}
+
+export function useSignup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      email: string;
+      password: string;
+      display_name: string;
+      timezone: string;
+    }) => api.post<AuthTokenResponseDTO>('/auth/signup', payload, { skipAuthRefresh: true }),
+    onSuccess: (data) => {
+      setAccessToken(data.access_token);
+      qc.setQueryData(AUTH_KEYS.me, data.user);
+    },
+  });
+}
+
+export function useLogout() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<{ message: string }>('/auth/logout', undefined, { skipAuthRefresh: true }),
+    onSettled: () => {
+      setAccessToken(null);
+      qc.setQueryData(AUTH_KEYS.me, null);
+      qc.clear();
+    },
+  });
+}
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (email: string) =>
+      api.post<{ message: string }>('/auth/forgot-password', { email }, { skipAuthRefresh: true }),
+  });
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: (payload: { token: string; new_password: string }) =>
+      api.post<{ message: string }>('/auth/reset-password', payload, { skipAuthRefresh: true }),
+  });
+}

@@ -1,0 +1,117 @@
+/* Paper & Ink — LearnLoop Design System Tokens (Section 3.2)
+ *
+ * WCAG AA Contrast Notes (verified mathematically):
+ * Light theme:
+ *   --ink (#1C1A16) on --bg (#F5F2EA): 15.53:1 (AAA)
+ *   --ink (#1C1A16) on --surface (#FCFAF4): 16.65:1 (AAA)
+ *   --ink (#1C1A16) on --surface-2 (#EFEBE0): 14.59:1 (AAA)
+ *   --ink-muted (#6E695D) on --bg: 4.89:1 | --surface: 5.24:1 | --surface-2: 4.59:1 (AA)
+ *   --done (#2F6B4F) on --bg: 5.63:1 | --surface: 6.03:1 (AA)
+ *   --danger (#B3382C) on --bg: 5.33:1 | --surface: 5.72:1 (AA)
+ *   --ink (#1C1A16) on --highlight (#F4DE7A): 12.89:1 (AAA)
+ *   --accent-ink (#FFF8F0) on --accent (#E4572E): 3.50:1 (passes large/bold UI >=3:1)
+ *     Companion --accent-strong (#C8441F) gives 4.63:1 for small text on accent fills.
+ *   --accent (#E4572E) as small text on --bg: 3.29:1 (below 4.5:1)
+ *     Companion --accent-text (#BC3F1C) gives 4.86:1 on --bg and 5.20:1 on --surface (AA).
+ *
+ * Dark theme (.dark):
+ *   --ink (#ECE7D9) on --bg (#12110E): 15.28:1 | --surface (#1A1914): 14.25:1 | --surface-2 (#23211B): 13.03:1 (AAA)
+ *   --ink-muted (#9A9486) on --bg: 6.25:1 | --surface: 5.83:1 | --surface-2: 5.33:1 (AA)
+ *   --accent-ink (#1A0E08) on --accent (#FF7B50): 7.39:1 (AAA)
+ *   --accent (#FF7B50) on --bg: 7.37:1 | --surface: 6.87:1 (AA/AAA)
+ *   --done (#6FBF98) on --bg: 8.61:1 | --surface: 8.03:1 (AAA)
+ *   --danger (#F0746A) on --bg: 6.66:1 | --surface: 6.21:1 (AA)
+ *   Note: --ink (#ECE7D9) on solid --highlight (#8A7A2C) is 3.47:1; use --highlight
+ *     as an underline or --highlight-wash behind --ink to preserve strong contrast.
+ */
+
+:root {
+  /* Core Section 3.2 palette (Light — warm paper) */
+  --bg: #F5F2EA;
+  --surface: #FCFAF4;
+  --surface-2: #EFEBE0;
+  --border: #E1DBCB;
+  --ink: #1C1A16;
+  --ink-muted: #6E695D;
+  --accent: #E4572E;
+  --accent-ink: #FFF8F0;
+  --done: #2F6B4F;
+  --highlight: #F4DE7A;
+  --danger: #B3382C;
+
+  /* Companion WCAG AA text-safe & wash tokens */
+  --accent-text: #BC3F1C;
+  --accent-strong: #C8441F;
+  --highlight-wash: rgba(244, 222, 122, 0.45);
+  --danger-wash: rgba(179, 56, 44, 0.1);
+  --done-wash: rgba(47, 107, 79, 0.12);
+
+  /* Streak heatmap 5-step accent ramp */
+  --heat-0: #EAE4D5;
+  --heat-1: #F3D1C2;
+  --heat-2: #EDA88D;
+  --heat-3: #E97E58;
+  --heat-4: #E4572E;
+
+  /* Day-band muted lecture tape tints */
+  --tape-0: #E6DFCE;
+  --tape-1: #D7E2D9;
+  --tape-2: #F0DFC8;
+  --tape-3: #DCE2E6;
+  --tape-4: #EAD6CE;
+
+  /* Radii (strict 6 / 10 / 999px) */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease-paper: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-celebrate: 600ms;
+
+  /* Stamp shadow */
+  --shadow-stamp: 2px 2px 0 0 var(--ink);
+  --shadow-stamp-sm: 1px 1px 0 0 var(--ink);
+
+  color-scheme: light;
+}
+
+.dark {
+  /* Core Section 3.2 palette (Dark — warm charcoal, not pure black) */
+  --bg: #12110E;
+  --surface: #1A1914;
+  --surface-2: #23211B;
+  --border: #2F2C24;
+  --ink: #ECE7D9;
+  --ink-muted: #9A9486;
+  --accent: #FF7B50;
+  --accent-ink: #1A0E08;
+  --done: #6FBF98;
+  --highlight: #8A7A2C;
+  --danger: #F0746A;
+
+  /* Companion WCAG AA text-safe & wash tokens */
+  --accent-text: #FF7B50;
+  --accent-strong: #FF8C66;
+  --highlight-wash: rgba(138, 122, 44, 0.34);
+  --danger-wash: rgba(240, 116, 106, 0.14);
+  --done-wash: rgba(111, 191, 152, 0.14);
+
+  /* Streak heatmap 5-step accent ramp */
+  --heat-0: #23211B;
+  --heat-1: #4A2B1F;
+  --heat-2: #7D3F2A;
+  --heat-3: #C25A38;
+  --heat-4: #FF7B50;
+
+  /* Day-band muted lecture tape tints */
+  --tape-0: #2E2A22;
+  --tape-1: #23332B;
+  --tape-2: #3A2E20;
+  --tape-3: #242E36;
+  --tape-4: #3D2822;
+
+  color-scheme: dark;
+}

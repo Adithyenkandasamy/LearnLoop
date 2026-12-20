@@ -1,0 +1,171 @@
+import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { BrandLogo, Button, ThemeToggle } from '@/components/ui';
+
+export type StaticPageKey = 'about' | 'contact' | 'privacy' | 'terms';
+
+interface PageSection {
+  heading: string;
+  body: string;
+}
+
+interface PageCopy {
+  kicker: string;
+  title: string;
+  lead: string;
+  updated: string;
+  sections: ReadonlyArray<PageSection>;
+}
+
+const PAGE_COPY: Record<StaticPageKey, PageCopy> = {
+  about: {
+    kicker: 'About LearnLoop',
+    title: 'Long videos deserve a syllabus, not a scrub bar.',
+    lead: 'LearnLoop turns multi-hour YouTube lectures and playlists into calm, topic-boundary study plans with grounded notes and honest progress tracking.',
+    updated: 'Last updated December 2026',
+    sections: [
+      {
+        heading: 'Why we built this',
+        body: 'Technical lectures are easy to bookmark and hard to finish. Dividing a three-hour video into equal clock slices cuts ideas in half. LearnLoop analyzes real transcript timestamps so every study day finishes at a natural concept boundary whenever possible.',
+      },
+      {
+        heading: 'Honest AI usage',
+        body: 'Outline extraction, summaries, quizzes, and the course assistant run through a real language model configured via your environment. LearnLoop never invents placeholder lessons, fake transcripts, or fabricated quiz scores when an API key or caption file is missing.',
+      },
+      {
+        heading: 'Built to respect your time',
+        body: 'Watch coverage only counts unique seconds played while the tab is active, capped at 2x speed. Rewatching does not inflate streaks, and one automatic streak freeze per rolling seven days keeps normal life from erasing momentum.',
+      },
+    ],
+  },
+  contact: {
+    kicker: 'Contact',
+    title: 'Questions, bug reports, and feedback.',
+    lead: 'LearnLoop is designed to be self-hostable and transparent. Reach the maintainers through your deployment channel or project repository.',
+    updated: 'Last updated December 2026',
+    sections: [
+      {
+        heading: 'Reporting an issue',
+        body: 'When reporting a transcript parsing issue, scheduling quirk, or API error, include the video format (single video, short link, or playlist), the error code shown in the UI, and whether you used an uploaded SRT/VTT file or YouTube metadata.',
+      },
+      {
+        heading: 'Self-hosted deployments',
+        body: 'Use GET /api/health and GET /api/health/config on the backend to verify database connectivity and which integrations (YouTube Data API and Anthropic) are configured without exposing secret values.',
+      },
+      {
+        heading: 'Security disclosures',
+        body: 'Do not post API keys, JWT secrets, refresh cookies, or private transcripts in public issue trackers. Rotate credentials immediately if a local .env file is ever shared accidentally.',
+      },
+    ],
+  },
+  privacy: {
+    kicker: 'Privacy Policy',
+    title: 'Your study data belongs to you.',
+    lead: 'Every course, note, schedule, quiz attempt, and streak entry is strictly scoped to your account ID on the backend.',
+    updated: 'Last updated December 2026',
+    sections: [
+      {
+        heading: 'What LearnLoop stores',
+        body: 'We store your email, display name, password hash (Argon2id), preferred IANA timezone, theme preference, courses you create, transcripts you upload or paste, generated outlines, notes, quiz attempts, and deduplicated watch intervals.',
+      },
+      {
+        heading: 'Sessions and cookies',
+        body: 'Authentication uses short-lived JWT access tokens paired with rotating HTTP-only refresh cookies and double-submit CSRF protection. Only UI preferences such as color theme are stored in browser localStorage.',
+      },
+      {
+        heading: 'Export and deletion',
+        body: 'You can export your study data as JSON and permanently delete your account—cascading across all courses, notes, progress intervals, and conversations—from the Settings page at any time.',
+      },
+      {
+        heading: 'Third-party APIs',
+        body: 'When configured, video metadata requests go to the YouTube Data API and transcript processing requests go to Anthropic Claude. Embedded playback uses the standard YouTube IFrame Player API.',
+      },
+    ],
+  },
+  terms: {
+    kicker: 'Terms of Use',
+    title: 'Plain-spoken terms for using LearnLoop.',
+    lead: 'LearnLoop helps you organize study material you are legally allowed to watch on YouTube or transcripts you supply yourself.',
+    updated: 'Last updated December 2026',
+    sections: [
+      {
+        heading: 'YouTube and transcript compliance',
+        body: 'LearnLoop does not download or redistribute YouTube video files. Playback runs through the official YouTube IFrame embed. Unofficial transcript scraping is disabled by default (ENABLE_UNOFFICIAL_TRANSCRIPTS=false) to respect YouTube Terms of Service.',
+      },
+      {
+        heading: 'User-provided transcripts',
+        body: 'If captions are unavailable, you may upload SRT/VTT files or paste plain text that you have permission to use. Plain text without timestamps is labeled clearly so the app never invents fake seek positions.',
+      },
+      {
+        heading: 'Accuracy of generated study aids',
+        body: 'AI-generated outlines, summaries, quizzes, and assistant replies can contain mistakes despite transcript grounding and quote verification. Always cross-check critical concepts against the original lecture.',
+      },
+    ],
+  },
+};
+
+export interface StaticPageProps {
+  page: StaticPageKey;
+}
+
+export function StaticPage({ page }: StaticPageProps) {
+  const copy = PAGE_COPY[page];
+
+  return (
+    <div className="min-h-screen bg-bg text-ink flex flex-col">
+      <header className="border-b border-border bg-bg">
+        <div className="mx-auto max-w-[960px] px-5 h-16 flex items-center justify-between gap-4">
+          <Link to="/" className="inline-flex items-center shrink-0">
+            <BrandLogo />
+          </Link>
+          <div className="flex items-center gap-3">
+            <ThemeToggle compact />
+            <Link to="/">
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />}
+              >
+                Back to home
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1 mx-auto w-full max-w-[720px] px-5 py-14 lg:py-20">
+        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-accent-text mb-3">
+          {copy.kicker}
+        </p>
+        <h1 className="font-serif text-[34px] sm:text-[42px] font-medium text-ink leading-[1.12]">
+          {copy.title}
+        </h1>
+        <p className="mt-4 text-[17px] leading-[1.6] text-ink-muted">{copy.lead}</p>
+        <p className="mt-3 font-mono text-[12px] text-ink-muted">{copy.updated}</p>
+
+        <div className="mt-12 flex flex-col divide-y divide-border border-t border-border">
+          {copy.sections.map((section) => (
+            <section key={section.heading} className="py-7">
+              <h2 className="font-serif text-[22px] font-medium text-ink">{section.heading}</h2>
+              <p className="mt-2.5 text-[15px] leading-[1.7] text-ink-muted">{section.body}</p>
+            </section>
+          ))}
+        </div>
+      </main>
+
+      <footer className="border-t border-border py-6">
+        <div className="mx-auto max-w-[960px] px-5 flex flex-wrap items-center justify-between gap-4 text-[13px] text-ink-muted">
+          <span>LearnLoop</span>
+          <div className="flex items-center gap-5">
+            <Link to="/about" className="hover:text-ink">About</Link>
+            <Link to="/contact" className="hover:text-ink">Contact</Link>
+            <Link to="/privacy" className="hover:text-ink">Privacy</Link>
+            <Link to="/terms" className="hover:text-ink">Terms</Link>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export default StaticPage;
