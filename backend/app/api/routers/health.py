@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
+from app.core.rate_limit import resolve_rate_limit_storage_uri
 
 router = APIRouter(tags=["health"])
 
@@ -57,5 +58,10 @@ def health_config(
             ),
             "unofficial_transcripts_enabled": settings.enable_unofficial_transcripts,
         },
-        "rate_limit_backend": "redis" if settings.is_production else "memory",
+        "rate_limit_backend": (
+            "redis"
+            if resolve_rate_limit_storage_uri(settings.environment, settings.redis_url)
+            != "memory://"
+            else "memory"
+        ),
     }
