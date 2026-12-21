@@ -194,6 +194,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for router in api_v1_routers:
         app.include_router(router, prefix="/api/v1")
 
+    @app.get("/")
+    async def root() -> dict[str, str]:
+        return {"message": "Welcome to the LearnLoop API"}
+
     return app
 
 
