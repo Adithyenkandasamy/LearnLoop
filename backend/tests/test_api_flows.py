@@ -247,7 +247,7 @@ def test_full_course_worker_schedule_progress_quiz_notes_analytics_flow(
         created = client.post(
             "/api/v1/courses",
             json={
-                "source_url": "https://youtu.be/dQw4w9WgXcQ",
+                "source_url": "https://youtu.be/wRqJVxxA08c",
                 "daily_target_minutes": 45,
             },
             headers=hdr,

@@ -165,7 +165,7 @@ export function NewCoursePage() {
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="font-mono text-[11px] text-ink-muted">
-                    Supports watch, youtu.be, shorts, embed, and playlist URLs
+                    Supports watch, youtube, shorts, embed, and playlist URLs
                   </span>
                   <Button
                     type="submit"
