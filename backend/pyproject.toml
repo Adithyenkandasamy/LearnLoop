@@ -71,4 +71,5 @@ module = ["slowapi.*", "sse_starlette.*"]
 ignore_missing_imports = true
 
 [tool.vercel]
-entrypoint = "app/main.py"
+entrypoint = "app.main:app"
+
