@@ -85,16 +85,18 @@ export function SettingsPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-2xl space-y-6">
-        <header className="space-y-1 border-b border-border pb-4">
+      <div className="mx-auto w-full max-w-[min(100%,44rem)] space-y-5 lg:space-y-6 min-w-0">
+        <header className="space-y-1 border-b border-border pb-3.5 lg:pb-4">
           <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
             Preferences
           </p>
-          <h1 className="font-serif text-[32px] font-medium leading-tight text-ink">Settings</h1>
+          <h1 className="font-serif text-[clamp(1.625rem,1.25rem+1.2vw,2rem)] font-medium leading-tight text-ink">
+            Settings
+          </h1>
         </header>
 
-        <Card variant="index" className="p-5">
-          <form onSubmit={handleSave} className="space-y-4">
+        <Card variant="index" className="p-4 sm:p-5 min-w-0">
+          <form onSubmit={handleSave} className="space-y-4 min-w-0">
             <Input
               label="Display name"
               required
@@ -117,7 +119,7 @@ export function SettingsPage() {
               value={dailyGoal}
               onChange={(e) => setDailyGoal(e.target.value)}
             />
-            <div className="flex items-center justify-between border-t border-dashed border-border pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-border pt-4">
               <span className="text-[14px] font-medium text-ink">Appearance</span>
               <ThemeToggle />
             </div>
@@ -125,6 +127,7 @@ export function SettingsPage() {
               <Button
                 type="submit"
                 variant="primary"
+                className="w-full sm:w-auto"
                 loading={updateProfile.isPending || updatePrefs.isPending}
               >
                 Save changes
@@ -133,7 +136,7 @@ export function SettingsPage() {
           </form>
         </Card>
 
-        <Card className="p-5 space-y-3">
+        <Card className="p-4 sm:p-5 space-y-3 min-w-0">
           <h2 className="font-serif text-[20px] font-medium text-ink">Your data</h2>
           <p className="text-[14px] text-ink-muted">
             Download a JSON copy of your profile, courses, notes, schedules, quizzes, and streak
@@ -141,6 +144,7 @@ export function SettingsPage() {
           </p>
           <Button
             variant="secondary"
+            className="w-full sm:w-auto"
             loading={exportData.isPending}
             leftIcon={<Download className="h-4 w-4" strokeWidth={1.5} />}
             onClick={handleExport}
@@ -149,7 +153,7 @@ export function SettingsPage() {
           </Button>
         </Card>
 
-        <Card className="p-5 space-y-3 border-danger/45">
+        <Card className="p-4 sm:p-5 space-y-3 border-danger/45 min-w-0">
           <h2 className="font-serif text-[20px] font-medium text-danger">Delete account</h2>
           <p className="text-[14px] text-ink-muted">
             Permanently deletes your account and all courses, schedules, notes, and learning logs.
@@ -157,6 +161,7 @@ export function SettingsPage() {
           </p>
           <Button
             variant="danger"
+            className="w-full sm:w-auto"
             leftIcon={<Trash2 className="h-4 w-4" strokeWidth={1.5} />}
             onClick={() => setConfirmDelete(true)}
           >

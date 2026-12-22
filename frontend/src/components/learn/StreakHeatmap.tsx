@@ -76,70 +76,72 @@ export function StreakHeatmap({ cells, cellSize = 12, className }: StreakHeatmap
   const colStep = cellSize + 3;
 
   return (
-    <div className={cn('overflow-x-auto pb-1', className)}>
-      <div className="inline-flex flex-col gap-1.5">
-        <div className="relative h-4" style={{ width: columns.length * colStep }}>
-          {monthLabels.map((m) => (
-            <span
-              key={`${m.label}-${m.colIndex}`}
-              style={{ left: m.colIndex * colStep }}
-              className="absolute top-0 font-mono text-[10px] uppercase tracking-[0.04em] text-ink-muted select-none"
-            >
-              {m.label}
-            </span>
-          ))}
-        </div>
+    <div className={cn('flex w-full min-w-0 max-w-full flex-col gap-1.5', className)}>
+      <div className="w-full max-w-full overflow-x-auto overscroll-x-contain pb-1">
+        <div className="inline-flex min-w-max flex-col gap-1.5">
+          <div className="relative h-4" style={{ width: columns.length * colStep }}>
+            {monthLabels.map((m) => (
+              <span
+                key={`${m.label}-${m.colIndex}`}
+                style={{ left: m.colIndex * colStep }}
+                className="absolute top-0 font-mono text-[10px] uppercase tracking-[0.04em] text-ink-muted select-none"
+              >
+                {m.label}
+              </span>
+            ))}
+          </div>
 
-        <div className="flex gap-[3px]" role="grid" aria-label="Daily learning heatmap">
-          {columns.map((col, colIdx) => (
-            <div key={colIdx} className="flex flex-col gap-[3px]" role="row">
-              {col.map((cell, rowIdx) => {
-                if (!cell) {
+          <div className="flex gap-[3px]" role="grid" aria-label="Daily learning heatmap">
+            {columns.map((col, colIdx) => (
+              <div key={colIdx} className="flex flex-col gap-[3px]" role="row">
+                {col.map((cell, rowIdx) => {
+                  if (!cell) {
+                    return (
+                      <span
+                        key={`empty-${colIdx}-${rowIdx}`}
+                        style={{ width: cellSize, height: cellSize }}
+                        aria-hidden="true"
+                      />
+                    );
+                  }
+
+                  const title = cell.freeze_used
+                    ? `${cell.local_date}: streak freeze used (${cell.watched_minutes}m)`
+                    : `${cell.local_date}: ${cell.watched_minutes}m / ${cell.goal_minutes}m goal`;
+
                   return (
                     <span
-                      key={`empty-${colIdx}-${rowIdx}`}
+                      key={cell.local_date}
+                      role="gridcell"
+                      title={title}
+                      aria-label={title}
                       style={{ width: cellSize, height: cellSize }}
-                      aria-hidden="true"
+                      className={cn(
+                        'block rounded-[2px] border border-transparent transition-colors duration-fast',
+                        LEVEL_CLASSES[cell.level],
+                        cell.freeze_used && 'border-dashed border-ink/50',
+                        cell.is_today && 'outline outline-2 outline-offset-[1px] outline-ink',
+                      )}
                     />
                   );
-                }
-
-                const title = cell.freeze_used
-                  ? `${cell.local_date}: streak freeze used (${cell.watched_minutes}m)`
-                  : `${cell.local_date}: ${cell.watched_minutes}m / ${cell.goal_minutes}m goal`;
-
-                return (
-                  <span
-                    key={cell.local_date}
-                    role="gridcell"
-                    title={title}
-                    aria-label={title}
-                    style={{ width: cellSize, height: cellSize }}
-                    className={cn(
-                      'block rounded-[2px] border border-transparent transition-colors duration-fast',
-                      LEVEL_CLASSES[cell.level],
-                      cell.freeze_used && 'border-dashed border-ink/50',
-                      cell.is_today && 'outline outline-2 outline-offset-[1px] outline-ink',
-                    )}
-                  />
-                );
-              })}
-            </div>
-          ))}
+                })}
+              </div>
+            ))}
+          </div>
         </div>
+      </div>
 
-        <div className="flex items-center justify-end gap-1.5 pt-1 font-mono text-[10px] text-ink-muted">
-          <span>Less</span>
-          {([0, 1, 2, 3, 4] as const).map((lvl) => (
-            <span
-              key={lvl}
-              style={{ width: 10, height: 10 }}
-              className={cn('inline-block rounded-[2px]', LEVEL_CLASSES[lvl])}
-              aria-hidden="true"
-            />
-          ))}
-          <span>More</span>
-        </div>
+      <div className="flex items-center justify-end gap-1.5 font-mono text-[10px] text-ink-muted">
+        <span>Less</span>
+        {([0, 1, 2, 3, 4] as const).map((lvl) => (
+          <span
+            key={lvl}
+            style={{ width: 10, height: 10 }}
+            className={cn('inline-block rounded-[2px]', LEVEL_CLASSES[lvl])}
+            aria-hidden="true"
+          />
+        ))}
+        <span>More</span>
       </div>
     </div>
   );

@@ -15,9 +15,9 @@ export interface DialogProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<DialogProps['size']>, string> = {
-  sm: 'max-w-sm',
-  md: 'max-w-lg',
-  lg: 'max-w-2xl',
+  sm: 'max-w-dialog-sm',
+  md: 'max-w-dialog-md',
+  lg: 'max-w-dialog-lg',
 };
 
 export function Dialog({
@@ -66,19 +66,19 @@ export function Dialog({
       />
       <div
         className={cn(
-          'relative z-10 w-full rounded-md bg-surface border border-ink/25 text-ink shadow-stamp',
-          'flex flex-col max-h-[85vh] overflow-hidden',
+          'relative z-10 w-full max-w-[calc(100vw-2rem)] rounded-md bg-surface border border-ink/25 text-ink shadow-stamp',
+          'flex flex-col max-h-[90dvh] overflow-hidden',
           SIZE_CLASSES[size],
           className,
         )}
       >
-        <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-3 border-b border-border">
+        <div className="shrink-0 flex items-start justify-between gap-3 sm:gap-4 px-4 sm:px-5 pt-4 sm:pt-5 pb-3 border-b border-border">
           <div className="min-w-0">
-            <h2 id={titleId} className="font-serif text-[22px] font-medium leading-tight text-ink">
+            <h2 id={titleId} className="font-serif text-[clamp(1.2rem,1.05rem+0.5vw,1.375rem)] font-medium leading-tight text-ink break-words">
               {title}
             </h2>
             {description && (
-              <p id={descriptionId} className="mt-1 text-[14px] text-ink-muted">
+              <p id={descriptionId} className="mt-1 text-[14px] text-ink-muted break-words">
                 {description}
               </p>
             )}
@@ -92,9 +92,9 @@ export function Dialog({
             <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
-        <div className="px-5 py-4 overflow-y-auto">{children}</div>
+        <div className="flex-1 min-h-0 px-4 sm:px-5 py-4 overflow-y-auto overscroll-contain">{children}</div>
         {footer && (
-          <div className="flex items-center justify-end gap-2 px-5 py-3.5 bg-surface-2/60 border-t border-border">
+          <div className="shrink-0 flex flex-wrap items-center justify-end gap-2 px-4 sm:px-5 py-3 sm:py-3.5 bg-surface-2/60 border-t border-border">
             {footer}
           </div>
         )}

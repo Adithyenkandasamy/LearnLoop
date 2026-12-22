@@ -36,16 +36,16 @@ export function PreviewCard({
   const totalCount = preview.video_count ?? playlistVideos.length;
 
   return (
-    <Card variant="index" className="p-5 space-y-5">
-      <div className="flex flex-col sm:flex-row gap-4">
+    <Card variant="index" className="p-4 sm:p-5 space-y-4 sm:space-y-5 min-w-0">
+      <div className="flex flex-col sm:flex-row gap-4 min-w-0">
         {preview.thumbnail_url && (
           <img
             src={preview.thumbnail_url}
             alt=""
-            className="w-full sm:w-48 aspect-video rounded-sm object-cover border border-border shrink-0"
+            className="w-full max-w-full sm:w-48 md:w-56 aspect-video rounded-sm object-cover border border-border shrink-0"
           />
         )}
-        <div className="min-w-0 space-y-2">
+        <div className="min-w-0 space-y-2 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Chip tone="accent">{preview.kind === 'playlist' ? 'Playlist' : 'Video'}</Chip>
             {typeof preview.duration_seconds === 'number' && preview.duration_seconds > 0 && (
@@ -70,11 +70,11 @@ export function PreviewCard({
               <Chip tone="done">{preview.chapter_count} chapters</Chip>
             )}
           </div>
-          <h2 className="font-serif text-[22px] font-medium leading-snug text-ink">
+          <h2 className="font-serif text-[clamp(1.2rem,1.05rem+0.5vw,1.375rem)] font-medium leading-snug text-ink break-words">
             {preview.title}
           </h2>
           {preview.channel_title && (
-            <p className="text-[14px] text-ink-muted">{preview.channel_title}</p>
+            <p className="text-[14px] text-ink-muted break-words">{preview.channel_title}</p>
           )}
         </div>
       </div>
@@ -97,17 +97,17 @@ export function PreviewCard({
             )}
           </button>
           {videosExpanded && (
-            <ol className="max-h-56 overflow-y-auto divide-y divide-border border-t border-border">
+            <ol className="max-h-[min(14rem,35vh)] overflow-y-auto divide-y divide-border border-t border-border">
               {playlistVideos.map((vid, idx) => (
                 <li
                   key={`${vid.youtube_video_id}-${idx}`}
-                  className="flex items-center justify-between gap-3 px-3.5 py-2 text-[13px]"
+                  className="flex items-center justify-between gap-3 px-3.5 py-2 text-[13px] min-w-0"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <span className="font-mono text-[11px] text-ink-muted tabular-nums shrink-0 w-5 text-right">
                       {String((vid.position ?? idx) + 1).padStart(2, '0')}
                     </span>
-                    <span className="truncate text-ink">{vid.title}</span>
+                    <span className="truncate min-w-0 text-ink">{vid.title}</span>
                   </div>
                   {vid.duration_seconds > 0 && (
                     <span className="font-mono text-[11px] text-ink-muted tabular-nums shrink-0">
@@ -123,15 +123,21 @@ export function PreviewCard({
 
       {preview.duplicate_course_id ? (
         <div className="space-y-3 rounded-sm border border-border bg-surface-2 p-3.5">
-          <div className="flex items-start gap-2 text-[13px] text-ink">
+          <div className="flex items-start gap-2 text-[13px] text-ink min-w-0">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-accent-text" strokeWidth={1.5} />
-            <span>You already imported this lecture. Open it or regenerate a fresh course.</span>
+            <span className="min-w-0 break-words">
+              You already imported this lecture. Open it or regenerate a fresh course.
+            </span>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="primary" onClick={() => onOpenExisting(preview.duplicate_course_id!)}>
+          <div className="flex flex-col sm:flex-row flex-wrap gap-2">
+            <Button
+              variant="primary"
+              className="w-full sm:w-auto"
+              onClick={() => onOpenExisting(preview.duplicate_course_id!)}
+            >
               Open existing course
             </Button>
-            <Button variant="secondary" onClick={onRegenerate}>
+            <Button variant="secondary" className="w-full sm:w-auto" onClick={onRegenerate}>
               Regenerate anyway
             </Button>
           </div>
@@ -140,6 +146,7 @@ export function PreviewCard({
         <div className="flex justify-end border-t border-dashed border-border pt-4">
           <Button
             variant="primary"
+            className="w-full sm:w-auto"
             rightIcon={<ArrowRight className="h-4 w-4" strokeWidth={1.5} />}
             onClick={onContinue}
           >

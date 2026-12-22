@@ -33,27 +33,27 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="border-b border-border bg-bg py-16 lg:py-24">
-      <div className="mx-auto max-w-[1200px] px-5">
-        <div className="grid gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-4 lg:sticky lg:top-24 self-start">
+    <section id="how-it-works" className="border-b border-border bg-bg py-[clamp(3rem,6vw,6rem)]">
+      <div className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-12">
+        <div className="grid gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-16">
+          <div className="min-w-0 lg:col-span-4 lg:sticky lg:top-24 self-start">
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted mb-2.5">
               How it works
             </p>
-            <h2 className="font-serif text-[30px] sm:text-[36px] font-medium text-ink">
+            <h2 className="font-serif text-[clamp(1.65rem,2.2vw+0.9rem,2.5rem)] font-medium leading-[1.14] text-ink">
               Five steps from raw link to steady habit.
             </h2>
-            <p className="mt-3 text-[15px] leading-[1.6] text-ink-muted max-w-[38ch]">
+            <p className="mt-3 text-[clamp(0.9375rem,0.2vw+0.875rem,1rem)] leading-[1.6] text-ink-muted max-w-[42ch]">
               No bloated setup wizard. You stay in control of the transcript, the outline, and the
               pace.
             </p>
           </div>
 
-          <ol className="lg:col-span-8 relative flex flex-col">
+          <ol className="min-w-0 lg:col-span-8 relative flex flex-col">
             {STEPS.map((step, idx) => {
               const isLast = idx === STEPS.length - 1;
               return (
-                <li key={step.number} className="relative flex gap-6 pb-9 last:pb-0">
+                <li key={step.number} className="relative flex gap-4 sm:gap-6 pb-8 sm:pb-9 last:pb-0 min-w-0">
                   <div className="flex flex-col items-center shrink-0">
                     <span className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-ink bg-surface font-mono text-[12px] font-semibold text-ink tabular-nums">
                       {step.number}
@@ -65,11 +65,11 @@ export function HowItWorks() {
                       />
                     )}
                   </div>
-                  <div className="pt-1 pb-2 max-w-[56ch]">
-                    <h3 className="font-serif text-[21px] font-medium text-ink leading-snug">
+                  <div className="pt-1 pb-2 max-w-[65ch] min-w-0">
+                    <h3 className="font-serif text-[clamp(1.15rem,0.6vw+0.95rem,1.4rem)] font-medium text-ink leading-snug">
                       {step.title}
                     </h3>
-                    <p className="mt-1.5 text-[15px] leading-[1.6] text-ink-muted">
+                    <p className="mt-1.5 text-[clamp(0.9375rem,0.2vw+0.875rem,1rem)] leading-[1.6] text-ink-muted">
                       {step.description}
                     </p>
                   </div>

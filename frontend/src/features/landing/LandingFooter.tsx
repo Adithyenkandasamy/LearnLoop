@@ -15,13 +15,13 @@ export function LandingFooter() {
   return (
     <footer className="bg-bg">
       {/* Final CTA band */}
-      <div className="border-b border-border py-16 lg:py-20">
-        <div className="mx-auto max-w-[1200px] px-5 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-[54ch]">
+      <div className="border-b border-border py-[clamp(2.75rem,5vw,5rem)]">
+        <div className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-[60ch] min-w-0">
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted mb-2.5">
               Ready when your next lecture is
             </p>
-            <h2 className="font-serif text-[30px] sm:text-[38px] font-medium text-ink leading-[1.12]">
+            <h2 className="font-serif text-[clamp(1.65rem,2.2vw+0.9rem,2.5rem)] font-medium text-ink leading-[1.12]">
               Pick one video you have been putting off and turn it into a plan.
             </h2>
           </div>
@@ -46,8 +46,8 @@ export function LandingFooter() {
       </div>
 
       {/* Footer links */}
-      <div className="mx-auto max-w-[1200px] px-5 py-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-2">
+      <div className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-12 py-8 sm:py-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 min-w-0">
           <Link to="/" className="w-fit focus-visible:outline-none">
             <BrandLogo />
           </Link>
@@ -56,7 +56,7 @@ export function LandingFooter() {
           </p>
         </div>
 
-        <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-5 sm:gap-x-6 gap-y-2.5">
           {FOOTER_LINKS.map((link) =>
             link.to.startsWith('/#') ? (
               <a

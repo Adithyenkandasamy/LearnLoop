@@ -18,8 +18,8 @@ const VARIANT_CLASSES: Record<CardVariant, string> = {
 const PADDING_CLASSES: Record<NonNullable<CardProps['padding']>, string> = {
   none: 'p-0',
   sm: 'p-3',
-  md: 'p-5',
-  lg: 'p-6',
+  md: 'p-4 sm:p-5',
+  lg: 'p-4 sm:p-6',
 };
 
 export function Card({
@@ -31,7 +31,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-md text-ink',
+        'min-w-0 max-w-full rounded-md text-ink',
         VARIANT_CLASSES[variant],
         variant === 'index' && 'index-card-top',
         PADDING_CLASSES[padding],

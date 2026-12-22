@@ -32,7 +32,7 @@ export function ThemeToggle({ compact = false, className }: ThemeToggleProps) {
         aria-label={`Theme: ${LABELS[theme]}. Switch to ${LABELS[nextTheme]}.`}
         title={`Theme: ${LABELS[theme]}`}
         className={cn(
-          'inline-flex h-9 w-9 items-center justify-center rounded-sm border border-border bg-surface text-ink-muted',
+          'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-border bg-surface text-ink-muted',
           'hover:bg-surface-2 hover:text-ink transition-colors duration-fast ease-paper',
           className,
         )}
@@ -47,7 +47,7 @@ export function ThemeToggle({ compact = false, className }: ThemeToggleProps) {
       role="group"
       aria-label="Color theme"
       className={cn(
-        'inline-flex items-center rounded-sm border border-border bg-surface-2 p-0.5',
+        'inline-flex flex-wrap max-w-full items-center rounded-sm border border-border bg-surface-2 p-0.5',
         className,
       )}
     >

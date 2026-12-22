@@ -22,20 +22,22 @@ export function TranscriptPanel({
   };
 
   return (
-    <Card variant="index" className="p-5 space-y-4">
-      <div className="space-y-1">
+    <Card variant="index" className="p-4 sm:p-5 space-y-4 min-w-0">
+      <div className="space-y-1 min-w-0">
         <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
           Step 2 · Transcript
         </p>
-        <h2 className="font-serif text-[22px] font-medium text-ink">Attach the lecture transcript</h2>
+        <h2 className="font-serif text-[clamp(1.25rem,1.1rem+0.5vw,1.375rem)] font-medium text-ink">
+          Attach the lecture transcript
+        </h2>
         <p className="text-[14px] text-ink-muted">
           Kramet Learn respects YouTube Terms of Service and does not scrape captions by default.
           Upload an SRT/VTT file you own or paste a transcript below.
         </p>
       </div>
 
-      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-sm border border-dashed border-ink/35 bg-surface-2/60 px-4 py-5 text-[14px] font-medium text-ink hover:bg-surface-2 transition-colors">
-        <Upload className="h-4 w-4" strokeWidth={1.5} />
+      <label className="flex cursor-pointer flex-wrap items-center justify-center gap-2 rounded-sm border border-dashed border-ink/35 bg-surface-2/60 px-3 sm:px-4 py-4 sm:py-5 text-center text-[13px] sm:text-[14px] font-medium text-ink hover:bg-surface-2 transition-colors">
+        <Upload className="h-4 w-4 shrink-0" strokeWidth={1.5} />
         <span>Upload .srt, .vtt, or .txt transcript</span>
         <input
           type="file"
@@ -70,9 +72,9 @@ export function TranscriptPanel({
       </div>
 
       {format === 'plain_text' && (
-        <div className="flex items-start gap-2 rounded-sm border border-border bg-surface-2 px-3 py-2 text-[13px] text-ink-muted">
+        <div className="flex items-start gap-2 rounded-sm border border-border bg-surface-2 px-3 py-2 text-[13px] text-ink-muted min-w-0">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-accent-text" strokeWidth={1.5} />
-          <span>
+          <span className="min-w-0 break-words">
             Plain text has no timestamps. Topics and notes will be generated, but video jump chips
             will be unavailable until you provide SRT or VTT cues.
           </span>
@@ -88,13 +90,14 @@ export function TranscriptPanel({
       />
 
       {error && (
-        <p role="alert" className="rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger">
+        <p role="alert" className="rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger break-words">
           {error}
         </p>
       )}
 
       <Button
         variant="primary"
+        className="w-full sm:w-auto"
         loading={isBusy}
         disabled={!text.trim()}
         onClick={() => onPaste(text.trim(), format)}

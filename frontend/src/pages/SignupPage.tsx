@@ -64,9 +64,9 @@ export function SignupPage() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-3.5">
         {pendingVideoUrl && (
-          <div className="rounded-sm bg-surface-2 border border-border px-3 py-2 text-[13px] text-ink">
+          <div className="rounded-sm bg-surface-2 border border-border px-3 py-2 text-[13px] text-ink break-words">
             Your YouTube link is saved — we will open it right after signup.
           </div>
         )}
@@ -112,7 +112,7 @@ export function SignupPage() {
         />
 
         {error && (
-          <p role="alert" className="rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger">
+          <p role="alert" className="rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger break-words">
             {error}
           </p>
         )}

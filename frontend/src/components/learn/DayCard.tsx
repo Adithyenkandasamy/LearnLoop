@@ -57,7 +57,7 @@ export function DayCard({
       type={onClick ? 'button' : undefined}
       onClick={onClick}
       className={cn(
-        'w-full text-left rounded-md bg-surface border border-border index-card-top p-4 flex flex-col gap-3',
+        'w-full min-w-0 max-w-full text-left rounded-md bg-surface border border-border index-card-top p-4 flex flex-col gap-3',
         isToday && 'border-ink ring-1 ring-ink/15',
         isCompleted && 'border-done/45',
         onClick &&
@@ -65,8 +65,8 @@ export function DayCard({
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
           <span
             className={cn(
               'font-mono text-[11px] font-semibold tracking-[0.08em] uppercase tabular-nums',
@@ -103,7 +103,9 @@ export function DayCard({
       </div>
 
       <div className="min-w-0">
-        <h3 className="font-serif text-[18px] font-medium leading-snug text-ink">{title}</h3>
+        <h3 className="font-serif text-[clamp(1.05rem,1rem+0.25vw,1.125rem)] font-medium leading-snug text-ink break-words">
+          {title}
+        </h3>
         {typeof itemCount === 'number' && (
           <p className="mt-0.5 font-mono text-[12px] text-ink-muted tabular-nums">
             {itemCount} {itemCount === 1 ? 'lesson' : 'lessons'}

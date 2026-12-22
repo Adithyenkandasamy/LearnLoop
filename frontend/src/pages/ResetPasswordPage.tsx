@@ -44,8 +44,8 @@ export function ResetPasswordPage() {
       }
     >
       {doneMessage ? (
-        <div className="space-y-4">
-          <p role="status" className="rounded-sm border border-done/40 bg-[var(--done-wash)] px-3 py-2 text-[14px] text-done">
+        <div className="space-y-3.5 sm:space-y-4">
+          <p role="status" className="rounded-sm border border-done/40 bg-[var(--done-wash)] px-3 py-2 text-[14px] text-done break-words">
             {doneMessage}
           </p>
           <Link to="/login" className="block">
@@ -53,7 +53,7 @@ export function ResetPasswordPage() {
           </Link>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
           <Input
             label="Reset token"
             type="text"
@@ -85,7 +85,7 @@ export function ResetPasswordPage() {
           />
 
           {error && (
-            <p role="alert" className="rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger">
+            <p role="alert" className="rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger break-words">
               {error}
             </p>
           )}

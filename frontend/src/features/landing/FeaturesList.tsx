@@ -81,10 +81,10 @@ const FEATURES: FeatureEntry[] = [
     description:
       'Short multiple-choice checks verify every question against the transcript quote and jump straight back to the explanation when you miss one.',
     artifact: (
-      <div className="rounded-md border border-border bg-surface p-4 flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-[14px] font-medium leading-snug text-ink">{SAMPLE_QUIZ.prompt}</p>
-          <TimestampChip seconds={SAMPLE_QUIZ.evidenceSeconds} />
+      <div className="rounded-md border border-border bg-surface p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-2">
+          <p className="text-[14px] font-medium leading-snug text-ink min-w-0">{SAMPLE_QUIZ.prompt}</p>
+          <TimestampChip seconds={SAMPLE_QUIZ.evidenceSeconds} className="shrink-0" />
         </div>
         <ul className="flex flex-col gap-1.5 text-[13px]">
           {SAMPLE_QUIZ.options.map((opt, idx) => (
@@ -110,8 +110,8 @@ const FEATURES: FeatureEntry[] = [
     description:
       'Timezone-aware streaks count unique minutes watched each local day—not rewatches—with one automatic freeze per rolling seven days so life does not wipe your rhythm.',
     artifact: (
-      <div className="rounded-md border border-border bg-surface p-4 flex flex-col gap-3">
-        <div className="flex items-center justify-between">
+      <div className="rounded-md border border-border bg-surface p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-mono text-[13px] font-semibold text-ink tabular-nums">
             <FlameIcon size={18} />
             11-day streak
@@ -128,19 +128,19 @@ const FEATURES: FeatureEntry[] = [
     description:
       'Watch coverage is merged from deduplicated playback intervals and capped honestly at 2x speed. A lesson completes at 90% unique coverage, closing the loop ring at 100%.',
     artifact: (
-      <div className="rounded-md border border-border bg-surface p-5 flex items-center justify-between gap-4">
-        <div>
+      <div className="rounded-md border border-border bg-surface p-4 sm:p-5 flex items-center justify-between gap-3 sm:gap-4 min-w-0">
+        <div className="min-w-0">
           <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
             Course completion
           </p>
-          <p className="mt-1 font-serif text-[22px] font-medium text-ink tabular-nums">
+          <p className="mt-1 font-serif text-[clamp(1.15rem,0.8vw+0.9rem,1.375rem)] font-medium text-ink tabular-nums">
             3 of 8 lessons done
           </p>
           <p className="mt-0.5 text-[13px] text-ink-muted">
             Unique coverage only · zero rewatch inflation
           </p>
         </div>
-        <LoopProgressRing progress={3 / 8} size={68} strokeWidth={5} showValue />
+        <LoopProgressRing progress={3 / 8} size={68} strokeWidth={5} showValue className="shrink-0" />
       </div>
     ),
   },
@@ -148,11 +148,11 @@ const FEATURES: FeatureEntry[] = [
 
 export function FeaturesList() {
   return (
-    <section id="features" className="border-b border-border bg-surface py-16 lg:py-24">
-      <div className="mx-auto max-w-[1200px] px-5">
-        <div className="max-w-[60ch] mb-12 lg:mb-16">
+    <section id="features" className="border-b border-border bg-surface py-[clamp(3rem,6vw,6rem)]">
+      <div className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-12">
+        <div className="max-w-[65ch] mb-8 sm:mb-12 lg:mb-16">
           <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted mb-2.5">What Kramet Learn builds for you</p>
-          <h2 className="font-serif text-[30px] sm:text-[38px] font-medium text-ink">
+          <h2 className="font-serif text-[clamp(1.65rem,2.2vw+0.9rem,2.625rem)] font-medium leading-[1.14] text-ink">
             Built for finishing long technical lectures, not bookmarking them.
           </h2>
         </div>
@@ -161,14 +161,14 @@ export function FeaturesList() {
           {FEATURES.map((feat, idx) => {
             const flip = idx % 2 === 1;
             return (
-              <li key={feat.number} className="grid items-center gap-8 py-10 lg:grid-cols-12 lg:gap-12 lg:py-12">
-                <div className={cn('lg:col-span-6 flex flex-col gap-3', flip && 'lg:order-2')}>
+              <li key={feat.number} className="grid items-center gap-6 sm:gap-8 py-8 sm:py-10 lg:grid-cols-12 lg:gap-12 xl:gap-16 lg:py-12 min-w-0">
+                <div className={cn('min-w-0 lg:col-span-6 flex flex-col gap-2.5 sm:gap-3', flip && 'lg:order-2')}>
                   <span className="font-mono text-[12px] font-semibold tracking-[0.08em] text-accent-text tabular-nums">{feat.number}</span>
-                  <h3 className="font-serif text-[24px] sm:text-[28px] font-medium text-ink">{feat.title}</h3>
-                  <p className="max-w-[50ch] text-[15px] leading-[1.65] text-ink-muted">{feat.description}</p>
+                  <h3 className="font-serif text-[clamp(1.35rem,1.1vw+0.9rem,1.875rem)] font-medium leading-snug text-ink">{feat.title}</h3>
+                  <p className="max-w-[60ch] text-[clamp(0.9375rem,0.2vw+0.875rem,1rem)] leading-[1.65] text-ink-muted">{feat.description}</p>
                 </div>
-                <div className={cn('lg:col-span-6', flip && 'lg:order-1')}>
-                  <div className="rounded-md bg-bg p-3 sm:p-4 border border-border">{feat.artifact}</div>
+                <div className={cn('min-w-0 lg:col-span-6', flip && 'lg:order-1')}>
+                  <div className="rounded-md bg-bg p-3 sm:p-4 lg:p-5 border border-border min-w-0 overflow-x-clip">{feat.artifact}</div>
                 </div>
               </li>
             );

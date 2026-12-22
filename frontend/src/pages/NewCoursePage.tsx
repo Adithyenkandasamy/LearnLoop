@@ -127,13 +127,13 @@ export function NewCoursePage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl space-y-6">
-        <header className="space-y-4 border-b border-border pb-5">
-          <div className="space-y-1">
+      <div className="mx-auto w-full max-w-[min(100%,52rem)] space-y-4 sm:space-y-5 lg:space-y-6 min-w-0">
+        <header className="space-y-3 sm:space-y-4 border-b border-border pb-3.5 sm:pb-4">
+          <div className="space-y-1 min-w-0">
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
               Import course
             </p>
-            <h1 className="font-serif text-[32px] font-medium leading-tight text-ink">
+            <h1 className="font-serif text-[clamp(1.5rem,1.15rem+1.2vw,2rem)] font-medium leading-tight text-ink break-words">
               Turn a lecture into a plan
             </h1>
           </div>
@@ -141,8 +141,8 @@ export function NewCoursePage() {
         </header>
 
         {step === 'url' && (
-          <div className="space-y-5">
-            <Card variant="surface" className="p-5 space-y-4">
+          <div className="space-y-4 sm:space-y-5 min-w-0">
+            <Card variant="surface" className="p-4 sm:p-5 space-y-4">
               <form onSubmit={handlePreview} className="space-y-3">
                 <Input
                   label="YouTube video or playlist URL"
@@ -163,13 +163,14 @@ export function NewCoursePage() {
                     error={startPointError}
                   />
                 )}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="font-mono text-[11px] text-ink-muted">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <span className="font-mono text-[11px] text-ink-muted break-words min-w-0">
                     Supports watch, youtube, shorts, embed, and playlist URLs
                   </span>
                   <Button
                     type="submit"
                     variant="primary"
+                    className="w-full sm:w-auto shrink-0"
                     loading={previewMutation.isPending}
                     leftIcon={<Search className="h-4 w-4" strokeWidth={1.5} />}
                   >
@@ -179,12 +180,12 @@ export function NewCoursePage() {
               </form>
 
               {previewError && (
-                <div className="flex items-start gap-2 rounded-sm border border-border bg-surface-2 px-3 py-2.5 text-[13px] text-ink-muted">
+                <div className="flex items-start gap-2 rounded-sm border border-border bg-surface-2 px-3 py-2.5 text-[13px] text-ink-muted min-w-0">
                   <AlertTriangle
                     className="h-4 w-4 shrink-0 mt-0.5 text-accent-text"
                     strokeWidth={1.5}
                   />
-                  <span>
+                  <span className="min-w-0 break-words">
                     Need help? Check server integration status in{' '}
                     <button
                       type="button"
@@ -237,18 +238,19 @@ export function NewCoursePage() {
           activeJob ? (
             <JobProgressStepper
               job={activeJob}
+              videoTitle={preview?.title}
               isRetrying={retryJob.isPending}
               onRetry={() => retryJob.mutate(activeJob.id)}
               onOpenCourse={() => navigate(`/courses/${courseId}`)}
             />
           ) : (
-            <Card variant="index" className="p-5 space-y-4">
+            <Card variant="index" className="p-4 sm:p-5 space-y-4">
               <h2 className="font-serif text-[22px] font-medium text-ink">Course created</h2>
               <p className="text-[14px] text-ink-muted">
                 No background job was returned by the server. Open the course to review its status.
               </p>
               <div className="flex justify-end">
-                <Button variant="primary" onClick={() => navigate(`/courses/${courseId}`)}>
+                <Button variant="primary" className="w-full sm:w-auto" onClick={() => navigate(`/courses/${courseId}`)}>
                   Open Course
                 </Button>
               </div>

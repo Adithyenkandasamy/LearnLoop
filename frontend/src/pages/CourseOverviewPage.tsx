@@ -98,8 +98,8 @@ export function CourseOverviewPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6">
-        <div className="space-y-4 border-b border-border pb-5">
+      <div className="space-y-5 lg:space-y-6 min-w-0">
+        <div className="space-y-3 sm:space-y-4 border-b border-border pb-4 lg:pb-5 min-w-0">
           <Link
             to="/dashboard"
             className="inline-flex items-center gap-1.5 text-[13px] text-ink-muted hover:text-ink"
@@ -107,14 +107,16 @@ export function CourseOverviewPage() {
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} /> Back to desk
           </Link>
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-start gap-4 min-w-0">
-              <LoopProgressRing
-                progress={(progress?.completion_pct ?? 0) / 100}
-                size={64}
-                showValue
-                label="Course completion"
-              />
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 min-w-0">
+            <div className="flex items-start gap-3 sm:gap-4 min-w-0">
+              <div className="shrink-0">
+                <LoopProgressRing
+                  progress={(progress?.completion_pct ?? 0) / 100}
+                  size={60}
+                  showValue
+                  label="Course completion"
+                />
+              </div>
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <Chip tone={course.status === 'ready' ? 'done' : 'accent'}>
@@ -124,13 +126,13 @@ export function CourseOverviewPage() {
                     {formatDuration(course.total_duration_seconds)}
                   </span>
                 </div>
-                <h1 className="font-serif text-[28px] sm:text-[34px] font-medium leading-tight text-ink">
+                <h1 className="font-serif text-[clamp(1.5rem,1.15rem+1.2vw,2.125rem)] font-medium leading-tight text-ink break-words">
                   {course.title}
                 </h1>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               {firstLessonId && (
                 <Link to={`/courses/${course.id}/lessons/${firstLessonId}`}>
                   <Button variant="primary" leftIcon={<Play className="h-4 w-4" strokeWidth={1.5} />}>
@@ -215,16 +217,16 @@ export function CourseOverviewPage() {
               </Card>
             ) : (
               topics.map((topic, idx) => (
-                <Card key={topic.id} className="p-4 space-y-2">
-                  <div className="flex items-start justify-between gap-3">
+                <Card key={topic.id} className="p-4 space-y-2 min-w-0">
+                  <div className="flex items-start justify-between gap-3 min-w-0">
                     <div className="min-w-0">
-                      <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted tabular-nums">
+                      <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted tabular-nums break-words">
                         Topic {String(idx + 1).padStart(2, '0')} · {formatTimeRange(topic.start_seconds, topic.end_seconds)}
                       </p>
-                      <h3 className="font-serif text-[19px] font-medium text-ink">{topic.title}</h3>
-                      {topic.summary && <p className="text-[14px] text-ink-muted mt-1">{topic.summary}</p>}
+                      <h3 className="font-serif text-[19px] font-medium text-ink break-words">{topic.title}</h3>
+                      {topic.summary && <p className="text-[14px] text-ink-muted mt-1 break-words">{topic.summary}</p>}
                     </div>
-                    {topic.is_completed && <Chip tone="done">Done</Chip>}
+                    {topic.is_completed && <Chip tone="done" className="shrink-0">Done</Chip>}
                   </div>
                   {topic.lessons.length > 0 && (
                     <div className="flex flex-wrap gap-2 pt-2 border-t border-dashed border-border">

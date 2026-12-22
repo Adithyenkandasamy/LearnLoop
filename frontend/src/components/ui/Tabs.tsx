@@ -31,8 +31,8 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        'flex items-center gap-1 overflow-x-auto',
-        variant === 'underline' ? 'border-b border-border' : 'rounded-sm bg-surface-2 p-1 border border-border',
+        'flex max-w-full min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain',
+        variant === 'underline' ? 'w-full border-b border-border' : 'rounded-sm bg-surface-2 p-1 border border-border',
         className,
       )}
     >
@@ -47,7 +47,7 @@ export function Tabs<T extends string>({
             disabled={item.disabled}
             onClick={() => onValueChange(item.value)}
             className={cn(
-              'inline-flex items-center gap-1.5 whitespace-nowrap text-[14px] font-medium transition-colors duration-fast ease-paper',
+              'shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap text-[14px] font-medium transition-colors duration-fast ease-paper',
               'disabled:opacity-45 disabled:cursor-not-allowed',
               variant === 'underline'
                 ? cn(

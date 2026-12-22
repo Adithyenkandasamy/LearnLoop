@@ -17,7 +17,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     const describedBy = error ? errorId : hint ? hintId : undefined;
 
     return (
-      <div className={cn('flex flex-col gap-1.5', containerClassName)}>
+      <div className={cn('flex w-full min-w-0 flex-col gap-1.5', containerClassName)}>
         {label && (
           <label htmlFor={textareaId} className="text-[13px] font-medium text-ink">
             {label}
@@ -30,7 +30,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            'w-full rounded-sm bg-surface border px-3 py-2 text-[15px] leading-relaxed text-ink placeholder:text-ink-muted/80',
+            'w-full min-w-0 max-w-full rounded-sm bg-surface border px-3 py-2 text-[15px] leading-relaxed text-ink placeholder:text-ink-muted/80',
             'transition-colors duration-fast ease-paper focus:outline-none',
             error
               ? 'border-danger focus:ring-2 focus:ring-danger/30'

@@ -42,11 +42,11 @@ export function HeroSection() {
 
   return (
     <section className="paper-grain relative overflow-x-clip border-b border-border">
-      <div className="mx-auto max-w-[1200px] px-5 pt-14 pb-16 lg:pt-20 lg:pb-24">
-        <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-10">
+      <div className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-12 py-[clamp(2rem,5vh,4.5rem)] lg:py-[clamp(2.5rem,6vh,5.5rem)]">
+        <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-10 xl:gap-14">
           {/* Left editorial column */}
-          <div className="lg:col-span-6 flex flex-col gap-6">
-            <h1 className="font-serif text-[38px] sm:text-[48px] lg:text-[54px] font-medium leading-[1.08] tracking-[-0.025em] text-ink">
+          <div className="min-w-0 lg:col-span-6 flex flex-col gap-5 sm:gap-6">
+            <h1 className="font-serif text-[clamp(1.95rem,3.2vw+0.9rem,3.65rem)] font-medium leading-[1.08] tracking-[-0.025em] text-ink">
               Turn any YouTube lecture into a learning journey you{' '}
               <span className="relative inline-block whitespace-nowrap">
                 actually finish
@@ -76,12 +76,12 @@ export function HeroSection() {
               .
             </h1>
 
-            <p className="max-w-[52ch] text-[16px] sm:text-[17px] leading-[1.6] text-ink-muted">
+            <p className="max-w-[60ch] text-[clamp(0.975rem,0.35vw+0.88rem,1.125rem)] leading-[1.6] text-ink-muted">
               Paste a YouTube video, choose your daily study time, and let AI transform hours of
               content into structured lessons.
             </p>
 
-            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3 pt-1">
+            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3 pt-1 max-w-[60ch]">
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <Input
                   type="url"
@@ -94,20 +94,20 @@ export function HeroSection() {
                   aria-label="YouTube video or playlist URL"
                   leftAdornment={<Link2 className="h-4 w-4" strokeWidth={1.5} />}
                   error={error ?? undefined}
-                  containerClassName="flex-1"
+                  containerClassName="min-w-0 flex-1"
                 />
                 <Button
                   type="submit"
                   variant="primary"
                   size="md"
                   rightIcon={<ArrowRight className="h-4 w-4" strokeWidth={1.75} />}
-                  className="sm:shrink-0 h-10"
+                  className="w-full sm:w-auto sm:shrink-0 h-10"
                 >
                   Start learning
                 </Button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 pt-1">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5">
                 <Button
                   type="button"
                   variant="ghost"
@@ -124,12 +124,12 @@ export function HeroSection() {
             </form>
           </div>
 
-          {/* Right live preview bleeding toward the right edge */}
-          <div className="lg:col-span-6 lg:-mr-10 xl:-mr-16">
-            <div className="rounded-md border border-ink/20 bg-surface p-4 sm:p-5 flex flex-col gap-4">
-              <div className="flex items-center justify-between gap-3 border-b border-dashed border-border pb-3">
+          {/* Right live preview */}
+          <div className="min-w-0 lg:col-span-6">
+            <div className="rounded-md border border-ink/20 bg-surface p-3.5 sm:p-5 flex flex-col gap-4 min-w-0">
+              <div className="flex items-center justify-between gap-3 border-b border-dashed border-border pb-3 min-w-0">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
                     <Chip tone="highlight" mono>
                       {SAMPLE_COURSE_LABEL}
                     </Chip>
@@ -137,7 +137,7 @@ export function HeroSection() {
                       4h 35m · 4 days
                     </span>
                   </div>
-                  <p className="truncate font-serif text-[17px] font-medium text-ink">
+                  <p className="truncate font-serif text-[clamp(1rem,0.35vw+0.9rem,1.125rem)] font-medium text-ink">
                     {SAMPLE_COURSE_META.title}
                   </p>
                 </div>
@@ -159,9 +159,9 @@ export function HeroSection() {
                 heightClass="h-9"
               />
 
-              <div className="grid gap-3 sm:grid-cols-5">
+              <div className="grid gap-3 sm:grid-cols-5 min-w-0">
                 {todayDay && (
-                  <div className="sm:col-span-3">
+                  <div className="min-w-0 sm:col-span-3">
                     <DayCard
                       dayNumber={todayDay.dayNumber}
                       title={todayDay.title}
@@ -173,7 +173,7 @@ export function HeroSection() {
                   </div>
                 )}
 
-                <div className="sm:col-span-2 rounded-md border border-border bg-bg p-3.5 flex flex-col justify-between gap-3">
+                <div className="min-w-0 sm:col-span-2 rounded-md border border-border bg-bg p-3 sm:p-3.5 flex flex-col justify-between gap-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
                       Streak

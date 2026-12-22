@@ -51,7 +51,7 @@ export function Wordmark({ variant = 'light', className }: WordmarkProps) {
   return (
     <span
       className={cn(
-        'font-serif text-[20px] leading-none tracking-[-0.025em] select-none',
+        'font-serif text-[1.125rem] sm:text-[1.25rem] leading-none tracking-[-0.025em] whitespace-nowrap select-none',
         colorClass,
         className,
       )}
@@ -76,7 +76,7 @@ export function BrandLogo({
   className,
 }: BrandLogoProps) {
   return (
-    <span className={cn('inline-flex items-center gap-2', className)}>
+    <span className={cn('inline-flex shrink-0 items-center gap-2', className)}>
       <LogoMark size={markSize} variant={variant} />
       {showWordmark && <Wordmark variant={variant} />}
     </span>

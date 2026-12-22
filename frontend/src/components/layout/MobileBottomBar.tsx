@@ -14,33 +14,33 @@ export function MobileBottomBar() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-0 z-30 md:hidden border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-30 w-full max-w-full md:hidden border-t border-border bg-surface pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]"
     >
-      <div className="grid grid-cols-4">
+      <div className="grid grid-cols-4 w-full">
         {ITEMS.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
               cn(
-                'flex min-h-[52px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
+                'flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1 text-[11px] font-medium transition-colors',
                 isActive ? 'text-accent-text' : 'text-ink-muted hover:text-ink',
               )
             }
           >
             {({ isActive }) => (
               <>
-                {item.icon === 'today' && <CalendarDays className="h-5 w-5" strokeWidth={1.5} />}
-                {item.icon === 'courses' && <BookOpen className="h-5 w-5" strokeWidth={1.5} />}
+                {item.icon === 'today' && <CalendarDays className="h-5 w-5 shrink-0" strokeWidth={1.5} />}
+                {item.icon === 'courses' && <BookOpen className="h-5 w-5 shrink-0" strokeWidth={1.5} />}
                 {item.icon === 'streak' && (
                   isActive ? (
                     <FlameIcon size={20} active />
                   ) : (
-                    <BarChart3 className="h-5 w-5" strokeWidth={1.5} />
+                    <BarChart3 className="h-5 w-5 shrink-0" strokeWidth={1.5} />
                   )
                 )}
-                {item.icon === 'profile' && <User className="h-5 w-5" strokeWidth={1.5} />}
-                <span>{item.label}</span>
+                {item.icon === 'profile' && <User className="h-5 w-5 shrink-0" strokeWidth={1.5} />}
+                <span className="max-w-full truncate leading-tight">{item.label}</span>
               </>
             )}
           </NavLink>

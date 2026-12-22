@@ -24,12 +24,12 @@ export function MarkerNote({
   return (
     <article
       className={cn(
-        'rounded-md border border-border bg-surface px-4 py-3 text-[15px] leading-relaxed text-ink',
+        'min-w-0 max-w-full rounded-md border border-border bg-surface px-3.5 sm:px-4 py-3 text-[15px] leading-relaxed text-ink',
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <h4 className="font-sans text-[14px] font-semibold leading-snug text-ink">
+      <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-x-3 gap-y-1.5">
+        <h4 className="min-w-0 flex-1 font-sans text-[14px] font-semibold leading-snug text-ink break-words">
           <span className="marker-underline">{term}</span>
         </h4>
         {typeof timestampSeconds === 'number' && (

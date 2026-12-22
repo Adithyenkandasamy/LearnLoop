@@ -16,7 +16,7 @@ export function Skeleton({ rounded = 'sm', className, ...props }: SkeletonProps)
     <div
       aria-hidden="true"
       className={cn(
-        'bg-surface-2 animate-pulse',
+        'max-w-full bg-surface-2 animate-pulse',
         ROUNDED_CLASSES[rounded],
         className,
       )}

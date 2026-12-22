@@ -50,9 +50,9 @@ export function LoginPage() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
         {pendingVideoUrl && (
-          <div className="rounded-sm bg-surface-2 border border-border px-3 py-2 text-[13px] text-ink-muted">
+          <div className="rounded-sm bg-surface-2 border border-border px-3 py-2 text-[13px] text-ink-muted break-words">
             Log in to import your YouTube lecture into a structured study plan.
           </div>
         )}
@@ -88,7 +88,7 @@ export function LoginPage() {
         </div>
 
         {error && (
-          <p role="alert" className="rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger">
+          <p role="alert" className="rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger break-words">
             {error}
           </p>
         )}

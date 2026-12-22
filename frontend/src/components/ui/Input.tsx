@@ -32,7 +32,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const describedBy = error ? errorId : hint ? hintId : undefined;
 
     return (
-      <div className={cn('flex flex-col gap-1.5', containerClassName)}>
+      <div className={cn('flex w-full min-w-0 flex-col gap-1.5', containerClassName)}>
         {label && (
           <label htmlFor={inputId} className="text-[13px] font-medium text-ink">
             {label}
@@ -40,7 +40,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         )}
         <div
           className={cn(
-            'flex items-center gap-2 h-10 px-3 rounded-sm bg-surface border transition-colors duration-fast ease-paper',
+            'flex w-full min-w-0 items-center gap-2 h-10 px-3 rounded-sm bg-surface border transition-colors duration-fast ease-paper',
             error
               ? 'border-danger focus-within:ring-2 focus-within:ring-danger/30'
               : 'border-border focus-within:border-ink focus-within:ring-2 focus-within:ring-accent/35',
@@ -54,7 +54,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
             className={cn(
-              'w-full bg-transparent text-[15px] text-ink placeholder:text-ink-muted/80 focus:outline-none',
+              'min-w-0 flex-1 w-full bg-transparent text-[15px] text-ink placeholder:text-ink-muted/80 focus:outline-none',
               className,
             )}
             {...props}

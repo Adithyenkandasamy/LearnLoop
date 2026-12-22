@@ -42,7 +42,7 @@ export function LoopProgressRing({
 
   return (
     <div
-      className={cn('relative inline-flex items-center justify-center shrink-0', className)}
+      className={cn('relative inline-flex max-w-full aspect-square items-center justify-center shrink-0', className)}
       style={{ width: size, height: size }}
       role="progressbar"
       aria-valuenow={percent}

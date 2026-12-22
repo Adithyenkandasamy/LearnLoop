@@ -25,20 +25,20 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const describedBy = error ? errorId : hint ? hintId : undefined;
 
     return (
-      <div className={cn('flex flex-col gap-1.5', containerClassName)}>
+      <div className={cn('flex w-full min-w-0 flex-col gap-1.5', containerClassName)}>
         {label && (
           <label htmlFor={selectId} className="text-[13px] font-medium text-ink">
             {label}
           </label>
         )}
-        <div className="relative">
+        <div className="relative min-w-0 w-full">
           <select
             ref={ref}
             id={selectId}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
             className={cn(
-              'w-full h-10 appearance-none rounded-sm bg-surface border pl-3 pr-9 text-[15px] text-ink',
+              'w-full min-w-0 truncate h-10 appearance-none rounded-sm bg-surface border pl-3 pr-9 text-[15px] text-ink',
               'transition-colors duration-fast ease-paper focus:outline-none cursor-pointer',
               error
                 ? 'border-danger focus:ring-2 focus:ring-danger/30'

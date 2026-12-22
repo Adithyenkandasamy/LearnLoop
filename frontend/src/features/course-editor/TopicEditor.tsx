@@ -74,11 +74,11 @@ export function TopicEditor({ courseId, topics }: { courseId: string; topics: To
             {isEditing ? (
               <div className="space-y-3">
                 <Input label="Topic title" value={titleDraft} onChange={(e) => setTitleDraft(e.target.value)} />
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Input label="Start (mm:ss)" value={startDraft} onChange={(e) => setStartDraft(e.target.value)} />
                   <Input label="End (mm:ss)" value={endDraft} onChange={(e) => setEndDraft(e.target.value)} />
                 </div>
-                <div className="flex items-center justify-end gap-2">
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   <Button size="sm" variant="ghost" leftIcon={<X className="h-3.5 w-3.5" />} onClick={() => setEditingId(null)}>
                     Cancel
                   </Button>
@@ -94,8 +94,8 @@ export function TopicEditor({ courseId, topics }: { courseId: string; topics: To
                 </div>
               </div>
             ) : (
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 space-y-1">
+              <div className="flex items-start justify-between gap-2 sm:gap-3 min-w-0">
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-mono text-[11px] font-semibold uppercase text-ink-muted tabular-nums">
                       {String(idx + 1).padStart(2, '0')}
@@ -105,12 +105,15 @@ export function TopicEditor({ courseId, topics }: { courseId: string; topics: To
                     </span>
                     {topic.prompt_version === 'user-edited' && <Chip tone="accent">Edited</Chip>}
                   </div>
-                  <h3 className="font-serif text-[18px] font-medium text-ink">{topic.title}</h3>
+                  <h3 className="font-serif text-[18px] font-medium text-ink break-words">{topic.title}</h3>
                   {topic.subtopics.length > 0 && (
                     <ul className="mt-2 space-y-1 border-l-2 border-border pl-3">
                       {topic.subtopics.map((sub) => (
-                        <li key={sub.id} className="flex items-center justify-between gap-2 text-[13px] text-ink-muted">
-                          <span className="truncate">{sub.title}</span>
+                        <li
+                          key={sub.id}
+                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 sm:gap-2 text-[13px] text-ink-muted min-w-0"
+                        >
+                          <span className="break-words sm:truncate min-w-0">{sub.title}</span>
                           <span className="font-mono text-[11px] tabular-nums shrink-0">
                             {formatTimeRange(sub.start_seconds, sub.end_seconds)}
                           </span>
@@ -144,31 +147,31 @@ export function TopicEditor({ courseId, topics }: { courseId: string; topics: To
         );
       })}
 
-      <Card variant="subtle" className="p-4 space-y-3">
+      <Card variant="subtle" className="p-4 space-y-3 min-w-0">
         <h3 className="font-serif text-[17px] font-medium text-ink">Add topic</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div className="grid grid-cols-2 sm:grid-cols-12 gap-3 items-end">
           <Input
             label="Title"
-            containerClassName="sm:col-span-6"
+            containerClassName="col-span-2 sm:col-span-12 lg:col-span-6"
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="e.g. Dynamic programming intuition"
           />
           <Input
             label="Start"
-            containerClassName="sm:col-span-2"
+            containerClassName="col-span-1 sm:col-span-4 lg:col-span-2"
             value={newStart}
             onChange={(e) => setNewStart(e.target.value)}
           />
           <Input
             label="End"
-            containerClassName="sm:col-span-2"
+            containerClassName="col-span-1 sm:col-span-4 lg:col-span-2"
             value={newEnd}
             onChange={(e) => setNewEnd(e.target.value)}
           />
           <Button
             variant="secondary"
-            className="sm:col-span-2"
+            className="col-span-2 sm:col-span-4 lg:col-span-2 w-full"
             loading={mutations.createTopic.isPending}
             leftIcon={<Plus className="h-4 w-4" strokeWidth={1.5} />}
             onClick={handleAdd}

@@ -19,29 +19,29 @@ export function ScheduleSidebar({
 }) {
   if (schedule && schedule.days.length > 0) {
     return (
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         {schedule.days.map((day) => (
-          <div key={day.id} className="space-y-1.5">
-            <div className="flex items-center justify-between px-1">
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted tabular-nums">
+          <div key={day.id} className="min-w-0 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 px-1 min-w-0">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted tabular-nums whitespace-nowrap">
                 DAY {String(day.day_number).padStart(2, '0')}
               </span>
-              <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+              <span className="font-mono text-[11px] text-ink-muted tabular-nums whitespace-nowrap shrink-0">
                 {formatDuration(day.total_duration_seconds)}
               </span>
             </div>
-            <ul className="space-y-1">
+            <ul className="space-y-1 min-w-0">
               {day.items.map((item) => {
                 const targetId = item.lesson_id;
                 const active = targetId === activeLessonId;
                 return (
-                  <li key={item.id}>
+                  <li key={item.id} className="min-w-0">
                     {targetId ? (
                       <Link
                         to={`/courses/${courseId}/lessons/${targetId}`}
                         onClick={onNavigate}
                         className={cn(
-                          'flex items-start gap-2 rounded-sm border px-2.5 py-2 text-[13px] transition-colors',
+                          'flex items-start gap-2 rounded-sm border px-2.5 py-2 text-[13px] transition-colors min-w-0',
                           active
                             ? 'border-accent bg-accent/10 text-ink font-medium'
                             : 'border-transparent hover:bg-surface-2 text-ink-muted hover:text-ink',
@@ -58,14 +58,14 @@ export function ScheduleSidebar({
                           {item.is_completed && <Check className="h-2.5 w-2.5" strokeWidth={2.5} />}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block leading-snug">{item.title}</span>
+                          <span className="block leading-snug break-words [overflow-wrap:anywhere]">{item.title}</span>
                           <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                             {formatDuration(item.duration_seconds)}
                           </span>
                         </span>
                       </Link>
                     ) : (
-                      <div className="px-2.5 py-2 text-[13px] text-ink-muted">{item.title}</div>
+                      <div className="min-w-0 px-2.5 py-2 text-[13px] text-ink-muted break-words [overflow-wrap:anywhere]">{item.title}</div>
                     )}
                   </li>
                 );
@@ -78,28 +78,28 @@ export function ScheduleSidebar({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       {topics.map((topic, idx) => (
-        <div key={topic.id} className="space-y-1">
-          <p className="px-1 font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted tabular-nums">
+        <div key={topic.id} className="min-w-0 space-y-1">
+          <p className="px-1 font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted tabular-nums break-words [overflow-wrap:anywhere]">
             {String(idx + 1).padStart(2, '0')} · {topic.title}
           </p>
-          <ul className="space-y-1">
+          <ul className="space-y-1 min-w-0">
             {topic.lessons.map((lesson) => {
               const active = lesson.id === activeLessonId;
               return (
-                <li key={lesson.id}>
+                <li key={lesson.id} className="min-w-0">
                   <Link
                     to={`/courses/${courseId}/lessons/${lesson.id}`}
                     onClick={onNavigate}
                     className={cn(
-                      'flex items-center justify-between gap-2 rounded-sm border px-2.5 py-2 text-[13px] transition-colors',
+                      'flex items-center justify-between gap-2 rounded-sm border px-2.5 py-2 text-[13px] transition-colors min-w-0',
                       active
                         ? 'border-accent bg-accent/10 text-ink font-medium'
                         : 'border-transparent hover:bg-surface-2 text-ink-muted hover:text-ink',
                     )}
                   >
-                    <span className="truncate">{lesson.part_label ?? lesson.title}</span>
+                    <span className="min-w-0 flex-1 truncate">{lesson.part_label ?? lesson.title}</span>
                     <span className="font-mono text-[11px] tabular-nums shrink-0">
                       {formatDuration(lesson.duration_seconds)}
                     </span>

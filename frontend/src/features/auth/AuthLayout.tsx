@@ -14,26 +14,37 @@ export function AuthLayout({
   footer?: ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-bg text-ink flex flex-col">
-      <header className="h-14 border-b border-border bg-bg">
-        <div className="mx-auto flex h-full max-w-5xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm">
-            <BrandLogo markSize={22} />
+    <div className="min-h-[100dvh] bg-bg text-ink flex flex-col overflow-x-clip">
+      <header className="h-14 border-b border-border bg-bg shrink-0">
+        <div className="mx-auto flex h-full w-full max-w-[1440px] 2xl:max-w-[1600px] items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
+          <Link
+            to="/"
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm shrink-0"
+          >
+            <BrandLogo
+              markSize={20}
+              className="sm:[&_img]:h-[22px] sm:[&_img]:w-[22px] [&_.font-serif]:text-[17px] sm:[&_.font-serif]:text-[20px] whitespace-nowrap"
+            />
           </Link>
-          <ThemeToggle />
+          <div className="shrink-0">
+            <ThemeToggle compact className="sm:hidden h-8 w-8" />
+            <ThemeToggle className="hidden sm:inline-flex" />
+          </div>
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md space-y-5">
-          <div className="space-y-1.5">
-            <h1 className="font-serif text-[32px] font-medium leading-tight tracking-[-0.02em] text-ink">
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-[clamp(1.25rem,4vh,2.75rem)]">
+        <div className="w-full max-w-[min(100%,28rem)] space-y-4 sm:space-y-5 min-w-0">
+          <div className="space-y-1 sm:space-y-1.5">
+            <h1 className="font-serif text-[clamp(1.65rem,1.4vw+1.15rem,2.15rem)] font-medium leading-tight tracking-[-0.02em] text-ink">
               {title}
             </h1>
-            <p className="text-[15px] text-ink-muted">{subtitle}</p>
+            <p className="text-[clamp(0.875rem,0.2vw+0.82rem,0.95rem)] leading-[1.5] text-ink-muted">
+              {subtitle}
+            </p>
           </div>
 
-          <Card variant="index" className="p-6">
+          <Card variant="index" className="p-4 sm:p-6">
             {children}
           </Card>
 

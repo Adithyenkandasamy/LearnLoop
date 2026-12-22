@@ -112,18 +112,22 @@ export function StaticPage({ page }: StaticPageProps) {
   const copy = PAGE_COPY[page];
 
   return (
-    <div className="min-h-screen bg-bg text-ink flex flex-col">
+    <div className="min-h-[100dvh] bg-bg text-ink flex flex-col overflow-x-clip">
       <header className="border-b border-border bg-bg">
-        <div className="mx-auto max-w-[960px] px-5 h-16 flex items-center justify-between gap-4">
+        <div className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-3 sm:px-6 lg:px-8 xl:px-12 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
           <Link to="/" className="inline-flex items-center shrink-0">
-            <BrandLogo />
+            <BrandLogo
+              markSize={20}
+              className="sm:[&_img]:h-6 sm:[&_img]:w-6 [&_.font-serif]:text-[16px] sm:[&_.font-serif]:text-[20px] whitespace-nowrap"
+            />
           </Link>
-          <div className="flex items-center gap-3">
-            <ThemeToggle compact />
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <ThemeToggle compact className="h-8 w-8 sm:h-9 sm:w-9" />
             <Link to="/">
               <Button
                 variant="secondary"
                 size="sm"
+                className="px-2.5 sm:px-3 text-[12px] sm:text-[13px]"
                 leftIcon={<ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />}
               >
                 Back to home
@@ -133,30 +137,36 @@ export function StaticPage({ page }: StaticPageProps) {
         </div>
       </header>
 
-      <main className="flex-1 mx-auto w-full max-w-[720px] px-5 py-14 lg:py-20">
+      <main className="flex-1 mx-auto w-full max-w-[70ch] px-4 sm:px-6 py-[clamp(2.5rem,6vw,5rem)]">
         <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-accent-text mb-3">
           {copy.kicker}
         </p>
-        <h1 className="font-serif text-[34px] sm:text-[42px] font-medium text-ink leading-[1.12]">
+        <h1 className="font-serif text-[clamp(1.85rem,2.8vw+1rem,2.85rem)] font-medium text-ink leading-[1.12]">
           {copy.title}
         </h1>
-        <p className="mt-4 text-[17px] leading-[1.6] text-ink-muted">{copy.lead}</p>
+        <p className="mt-4 text-[clamp(1rem,0.35vw+0.9rem,1.125rem)] leading-[1.6] text-ink-muted">
+          {copy.lead}
+        </p>
         <p className="mt-3 font-mono text-[12px] text-ink-muted">{copy.updated}</p>
 
-        <div className="mt-12 flex flex-col divide-y divide-border border-t border-border">
+        <div className="mt-10 sm:mt-12 flex flex-col divide-y divide-border border-t border-border">
           {copy.sections.map((section) => (
-            <section key={section.heading} className="py-7">
-              <h2 className="font-serif text-[22px] font-medium text-ink">{section.heading}</h2>
-              <p className="mt-2.5 text-[15px] leading-[1.7] text-ink-muted">{section.body}</p>
+            <section key={section.heading} className="py-6 sm:py-7">
+              <h2 className="font-serif text-[clamp(1.25rem,0.6vw+1rem,1.5rem)] font-medium text-ink">
+                {section.heading}
+              </h2>
+              <p className="mt-2.5 max-w-[65ch] text-[clamp(0.9375rem,0.2vw+0.875rem,1rem)] leading-[1.7] text-ink-muted">
+                {section.body}
+              </p>
             </section>
           ))}
         </div>
       </main>
 
       <footer className="border-t border-border py-6">
-        <div className="mx-auto max-w-[960px] px-5 flex flex-wrap items-center justify-between gap-4 text-[13px] text-ink-muted">
+        <div className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-12 flex flex-wrap items-center justify-between gap-4 text-[13px] text-ink-muted">
           <span>Kramet Learn</span>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link to="/about" className="hover:text-ink">About</Link>
             <Link to="/contact" className="hover:text-ink">Contact</Link>
             <Link to="/privacy" className="hover:text-ink">Privacy</Link>

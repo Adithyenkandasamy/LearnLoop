@@ -27,7 +27,7 @@ export function ToastViewport() {
     <div
       aria-live="polite"
       aria-relevant="additions text"
-      className="fixed bottom-4 right-4 z-[60] flex w-full max-w-sm flex-col gap-2 pointer-events-none px-4 sm:px-0"
+      className="fixed inset-x-4 bottom-[var(--bottom-bar-offset)] z-[60] flex max-w-[min(calc(100vw-2rem),24rem)] flex-col gap-2 pointer-events-none sm:inset-x-auto sm:right-4 sm:w-full md:bottom-4"
     >
       {toasts.map((toast) => (
         <div

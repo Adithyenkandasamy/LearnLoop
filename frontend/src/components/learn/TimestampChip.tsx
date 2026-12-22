@@ -33,7 +33,7 @@ export function TimestampChip({
       onClick={() => onSeek?.(seconds)}
       aria-label={`Jump to ${formatted}`}
       className={cn(
-        'inline-flex items-center rounded-sm border px-1.5 py-0.5 font-mono text-[12px] leading-4 tabular-nums',
+        'inline-flex shrink-0 items-center whitespace-nowrap rounded-sm border px-1.5 py-0.5 font-mono text-[12px] leading-4 tabular-nums',
         'transition-colors duration-fast ease-paper',
         active
           ? 'bg-accent/15 border-accent text-accent-text'

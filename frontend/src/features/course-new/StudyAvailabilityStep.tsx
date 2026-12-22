@@ -99,16 +99,16 @@ export function StudyAvailabilityStep({
     totalMinutes > 0 && dailyTarget >= 5 ? Math.max(1, Math.ceil(totalMinutes / dailyTarget)) : null;
 
   return (
-    <Card variant="index" className="p-5">
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="space-y-1 border-b border-dashed border-border pb-4">
+    <Card variant="index" className="p-4 sm:p-5 min-w-0">
+      <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6 min-w-0">
+        <div className="space-y-1 border-b border-dashed border-border pb-4 min-w-0">
           <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
             Step 2 · Study availability
           </p>
-          <h2 className="font-serif text-[22px] font-medium text-ink">
+          <h2 className="font-serif text-[clamp(1.25rem,1.1rem+0.5vw,1.375rem)] font-medium text-ink">
             Set your daily pace
           </h2>
-          <p className="text-[13px] text-ink-muted truncate">
+          <p className="text-[13px] text-ink-muted break-words sm:truncate">
             {preview.title}
             {remainingSeconds > 0
               ? startTimeSeconds > 0
@@ -132,7 +132,7 @@ export function StudyAvailabilityStep({
               </SelectableChip>
             ))}
           </div>
-          <div className="max-w-[200px]">
+          <div className="w-full sm:max-w-[min(100%,13rem)]">
             <Input
               label="Custom minutes per day"
               type="number"
@@ -163,7 +163,7 @@ export function StudyAvailabilityStep({
         </div>
 
         {estDays !== null && (
-          <div className="rounded-sm border border-border bg-surface-2 px-3.5 py-2.5 text-[13px] text-ink">
+          <div className="rounded-sm border border-border bg-surface-2 px-3.5 py-2.5 text-[13px] text-ink break-words">
             <span className="font-mono font-medium tabular-nums">
               ~{estDays} {estDays === 1 ? 'study day' : 'study days'} estimated
             </span>{' '}
@@ -184,9 +184,10 @@ export function StudyAvailabilityStep({
           </p>
         )}
 
-        <div className="flex items-center justify-between gap-3 border-t border-dashed border-border pt-4">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 border-t border-dashed border-border pt-4">
           <Button
             variant="ghost"
+            className="w-full sm:w-auto"
             leftIcon={<ArrowLeft className="h-4 w-4" strokeWidth={1.5} />}
             onClick={onBack}
             disabled={isCreating}
@@ -196,6 +197,7 @@ export function StudyAvailabilityStep({
           <Button
             type="submit"
             variant="primary"
+            className="w-full sm:w-auto"
             loading={isCreating}
             rightIcon={<ArrowRight className="h-4 w-4" strokeWidth={1.5} />}
           >

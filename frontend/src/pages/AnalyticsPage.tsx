@@ -21,7 +21,7 @@ export function AnalyticsPage() {
       <AppShell>
         <div className="space-y-4">
           <Skeleton className="h-10 w-52" />
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {Array.from({ length: 5 }).map((_, i) => (
               <Skeleton key={i} className="h-24 w-full" />
             ))}
@@ -58,23 +58,23 @@ export function AnalyticsPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6">
-        <header className="space-y-1 border-b border-border pb-4">
+      <div className="space-y-5 lg:space-y-6 min-w-0">
+        <header className="space-y-1 border-b border-border pb-3.5 lg:pb-4">
           <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
             Last 30 days
           </p>
-          <h1 className="font-serif text-[32px] font-medium leading-tight text-ink">
+          <h1 className="font-serif text-[clamp(1.625rem,1.25rem+1.2vw,2rem)] font-medium leading-tight text-ink">
             Learning analytics
           </h1>
         </header>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {metrics.map((m) => (
-            <Card key={m.label} variant="index" className="p-4 space-y-1">
-              <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+            <Card key={m.label} variant="index" className="p-3.5 sm:p-4 space-y-1 min-w-0">
+              <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted truncate">
                 {m.label}
               </p>
-              <p className="font-serif text-[28px] font-medium leading-none tabular-nums text-ink">
+              <p className="font-serif text-[clamp(1.375rem,1.1rem+0.9vw,1.75rem)] font-medium leading-none tabular-nums text-ink break-words">
                 {m.value}
               </p>
             </Card>
@@ -82,25 +82,25 @@ export function AnalyticsPage() {
         </div>
 
         {!hasActivity ? (
-          <Card variant="surface" className="p-8 text-center space-y-3">
+          <Card variant="surface" className="p-6 sm:p-8 text-center space-y-3">
             <h2 className="font-serif text-[22px] font-medium text-ink">No study data yet</h2>
-            <p className="text-[14px] text-ink-muted max-w-md mx-auto">
+            <p className="text-[14px] text-ink-muted max-w-[min(100%,44ch)] mx-auto">
               Metrics populate strictly from verified watch time, completed lessons, and graded
               quizzes. Start a course to see your study rhythm here.
             </p>
-            <Link to="/courses/new" className="inline-block">
-              <Button variant="primary">Import a lecture</Button>
+            <Link to="/courses/new" className="inline-block w-full sm:w-auto">
+              <Button variant="primary" className="w-full sm:w-auto">Import a lecture</Button>
             </Link>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <Card className="lg:col-span-7 p-5 space-y-3">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-6 min-w-0">
+            <Card className="lg:col-span-7 p-4 sm:p-5 space-y-3 min-w-0">
               <h2 className="font-serif text-[20px] font-medium text-ink">Daily study minutes</h2>
-              <div className="h-64 w-full">
+              <div className="h-[clamp(13rem,30vh,17rem)] w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData}>
+                  <BarChart data={chartData} margin={{ top: 4, right: 8, left: -12, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                    <XAxis dataKey="date" tick={{ fill: 'var(--ink-muted)', fontSize: 11 }} />
+                    <XAxis dataKey="date" tick={{ fill: 'var(--ink-muted)', fontSize: 11 }} minTickGap={16} />
                     <YAxis tick={{ fill: 'var(--ink-muted)', fontSize: 11 }} />
                     <Tooltip
                       contentStyle={{
@@ -116,13 +116,13 @@ export function AnalyticsPage() {
               </div>
             </Card>
 
-            <Card className="lg:col-span-5 p-5 space-y-3">
+            <Card className="lg:col-span-5 p-4 sm:p-5 space-y-3 min-w-0">
               <h2 className="font-serif text-[20px] font-medium text-ink">Course progress</h2>
-              <ul className="space-y-3">
+              <ul className="space-y-3 min-w-0">
                 {data.courses.map((c) => (
-                  <li key={c.course_id} className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-[14px]">
-                      <Link to={`/courses/${c.course_id}`} className="truncate font-medium text-ink hover:text-accent-text">
+                  <li key={c.course_id} className="space-y-1.5 min-w-0">
+                    <div className="flex items-center justify-between gap-2 text-[14px] min-w-0">
+                      <Link to={`/courses/${c.course_id}`} className="truncate min-w-0 font-medium text-ink hover:text-accent-text">
                         {c.title}
                       </Link>
                       <span className="font-mono text-[12px] text-ink-muted tabular-nums shrink-0">
@@ -135,7 +135,7 @@ export function AnalyticsPage() {
                         style={{ width: `${Math.min(100, Math.max(0, c.completion_pct))}%` }}
                       />
                     </div>
-                    <p className="font-mono text-[11px] text-ink-muted tabular-nums">
+                    <p className="font-mono text-[11px] text-ink-muted tabular-nums break-words">
                       {c.lessons_completed}/{c.lessons_total} lessons · {formatDuration(c.watched_seconds)} watched
                     </p>
                   </li>
@@ -146,18 +146,23 @@ export function AnalyticsPage() {
         )}
 
         {data.quiz_performance_by_topic.length > 0 && (
-          <Card className="p-5 space-y-3">
+          <Card className="p-4 sm:p-5 space-y-3 min-w-0">
             <h2 className="font-serif text-[20px] font-medium text-ink">
               Quiz performance by topic
             </h2>
-            <p className="font-mono text-[11px] text-ink-muted">
+            <p className="font-mono text-[11px] text-ink-muted break-words">
               A topic counts as mastered once completed and scored 70% or higher on its quiz.
             </p>
-            <div className="h-60 w-full">
+            <div className="h-[clamp(13rem,28vh,16rem)] w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.quiz_performance_by_topic.slice(0, 10)}>
+                <BarChart data={data.quiz_performance_by_topic.slice(0, 10)} margin={{ top: 4, right: 8, left: -12, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                  <XAxis dataKey="topic_title" tick={{ fill: 'var(--ink-muted)', fontSize: 11 }} />
+                  <XAxis
+                    dataKey="topic_title"
+                    tick={{ fill: 'var(--ink-muted)', fontSize: 11 }}
+                    tickFormatter={(v: string) => (v.length > 14 ? `${v.slice(0, 12)}…` : v)}
+                    minTickGap={12}
+                  />
                   <YAxis domain={[0, 100]} tick={{ fill: 'var(--ink-muted)', fontSize: 11 }} />
                   <Tooltip
                     contentStyle={{

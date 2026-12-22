@@ -39,7 +39,7 @@ export function StartPointSelector({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <label
-          className={`flex cursor-pointer items-center gap-2.5 rounded-sm border px-3.5 py-2.5 text-[13px] transition-colors ${
+          className={`flex cursor-pointer items-center gap-2.5 rounded-sm border px-3.5 py-2.5 text-[13px] min-w-0 transition-colors ${
             mode === 'beginning'
               ? 'border-ink bg-surface-2 text-ink font-medium'
               : 'border-border bg-bg text-ink-muted hover:border-ink/40'
@@ -51,13 +51,13 @@ export function StartPointSelector({
             value="beginning"
             checked={mode === 'beginning'}
             onChange={() => onModeChange('beginning')}
-            className="accent-ink"
+            className="accent-ink shrink-0"
           />
-          <span>Start from the beginning</span>
+          <span className="min-w-0 break-words">Start from the beginning</span>
         </label>
 
         <label
-          className={`flex cursor-pointer items-center gap-2.5 rounded-sm border px-3.5 py-2.5 text-[13px] transition-colors ${
+          className={`flex cursor-pointer items-center gap-2.5 rounded-sm border px-3.5 py-2.5 text-[13px] min-w-0 transition-colors ${
             mode === 'offset'
               ? 'border-ink bg-surface-2 text-ink font-medium'
               : 'border-border bg-bg text-ink-muted hover:border-ink/40'
@@ -69,16 +69,16 @@ export function StartPointSelector({
             value="offset"
             checked={mode === 'offset'}
             onChange={() => onModeChange('offset')}
-            className="accent-ink"
+            className="accent-ink shrink-0"
           />
-          <span>I&apos;ve already watched some part</span>
+          <span className="min-w-0 break-words">I&apos;ve already watched some part</span>
         </label>
       </div>
 
       {mode === 'offset' && (
-        <div className="space-y-2.5 rounded-sm border border-border bg-bg p-3.5">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="w-28">
+        <div className="space-y-2.5 rounded-sm border border-border bg-bg p-3 sm:p-3.5">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-end gap-3">
+            <div className="min-w-0 sm:w-[min(100%,7.5rem)] sm:flex-none">
               <Input
                 label="Hours (HH)"
                 type="number"
@@ -89,7 +89,7 @@ export function StartPointSelector({
                 onChange={(e) => onHoursChange(e.target.value)}
               />
             </div>
-            <div className="w-28">
+            <div className="min-w-0 sm:w-[min(100%,7.5rem)] sm:flex-none">
               <Input
                 label="Minutes (MM)"
                 type="number"
@@ -102,7 +102,7 @@ export function StartPointSelector({
               />
             </div>
             {computed >= 0 && (
-              <div className="pb-2 font-mono text-[12px] text-ink-muted tabular-nums">
+              <div className="col-span-2 sm:col-span-1 sm:pb-2 font-mono text-[12px] text-ink-muted tabular-nums min-w-0 break-words">
                 Start at <span className="text-ink font-medium">{formatHMS(computed)}</span>
                 {remaining !== null && (
                   <span> · {formatDuration(remaining)} remaining</span>

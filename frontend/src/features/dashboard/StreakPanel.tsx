@@ -46,52 +46,54 @@ export function StreakPanel({ summary }: { summary: StreakSummaryResponseDTO }) 
       : 0;
 
   return (
-    <Card variant="index" className="p-5 space-y-5">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-sm bg-surface-2 border border-border">
+    <Card variant="index" className="p-4 sm:p-5 space-y-4 sm:space-y-5 min-w-0 max-w-full">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-sm bg-surface-2 border border-border">
             <FlameIcon size={24} active={summary.current_streak > 0} />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
               Current streak
             </p>
-            <p className="font-serif text-[28px] leading-none font-medium tabular-nums text-ink">
+            <p className="font-serif text-[clamp(1.375rem,1.1rem+0.9vw,1.75rem)] leading-none font-medium tabular-nums text-ink break-words">
               {summary.current_streak} {summary.current_streak === 1 ? 'day' : 'days'}
             </p>
           </div>
         </div>
-        <LoopProgressRing
-          progress={ringProgress}
-          size={58}
-          showValue
-          label={`Daily goal: ${Math.round(summary.today_watched_minutes)} of ${summary.daily_goal_minutes} minutes`}
-        />
+        <div className="shrink-0">
+          <LoopProgressRing
+            progress={ringProgress}
+            size={54}
+            showValue
+            label={`Daily goal: ${Math.round(summary.today_watched_minutes)} of ${summary.daily_goal_minutes} minutes`}
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-2 border-y border-dashed border-border py-3">
-        <div>
+        <div className="min-w-0">
           <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">Today</p>
-          <p className="font-mono text-[14px] font-medium tabular-nums text-ink">
+          <p className="font-mono text-[13px] sm:text-[14px] font-medium tabular-nums text-ink break-words">
             {Math.round(summary.today_watched_minutes)}/{summary.daily_goal_minutes}m
           </p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">Longest</p>
-          <p className="font-mono text-[14px] font-medium tabular-nums text-ink">
+          <p className="font-mono text-[13px] sm:text-[14px] font-medium tabular-nums text-ink">
             {summary.longest_streak}d
           </p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">Total</p>
-          <p className="font-mono text-[14px] font-medium tabular-nums text-ink">
+          <p className="font-mono text-[13px] sm:text-[14px] font-medium tabular-nums text-ink">
             {summary.total_learning_days}d
           </p>
         </div>
       </div>
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between text-[12px]">
+      <div className="space-y-2 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
           <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
             This week
           </span>
@@ -99,13 +101,13 @@ export function StreakPanel({ summary }: { summary: StreakSummaryResponseDTO }) 
             {summary.weekly_days_completed}/{summary.weekly_goal_days} days
           </span>
         </div>
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
           {summary.weekly_calendar.map((cell, idx) => (
             <div
               key={cell.local_date}
               title={`${cell.local_date}: ${Math.round(cell.watched_minutes)}m`}
               className={cn(
-                'flex flex-col items-center justify-center rounded-sm border py-1.5 font-mono text-[11px]',
+                'flex flex-col items-center justify-center rounded-sm border py-1.5 font-mono text-[10px] sm:text-[11px] min-w-0',
                 cell.goal_met
                   ? 'border-done bg-[var(--done-wash)] text-done font-semibold'
                   : cell.frozen
@@ -121,17 +123,19 @@ export function StreakPanel({ summary }: { summary: StreakSummaryResponseDTO }) 
       </div>
 
       {summary.freeze_notice && (
-        <div className="flex items-start gap-2 rounded-sm bg-surface-2 border border-border px-3 py-2 text-[12px] text-ink-muted">
+        <div className="flex items-start gap-2 rounded-sm bg-surface-2 border border-border px-3 py-2 text-[12px] text-ink-muted min-w-0">
           <Shield className="h-3.5 w-3.5 shrink-0 mt-0.5 text-ink" strokeWidth={1.5} />
-          <span>{summary.freeze_notice}</span>
+          <span className="min-w-0 break-words">{summary.freeze_notice}</span>
         </div>
       )}
 
-      <div className="space-y-1.5">
+      <div className="space-y-1.5 min-w-0">
         <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
           90-day activity
         </p>
-        <StreakHeatmap cells={cells} cellSize={10} />
+        <div className="max-w-full overflow-x-auto pb-1">
+          <StreakHeatmap cells={cells} cellSize={10} />
+        </div>
       </div>
     </Card>
   );

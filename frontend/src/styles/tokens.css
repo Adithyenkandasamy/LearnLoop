@@ -75,6 +75,13 @@
   --shadow-stamp: 2px 2px 0 0 var(--ink);
   --shadow-stamp-sm: 1px 1px 0 0 var(--ink);
 
+  /* Fluid responsive layout & spacing tokens */
+  --shell-max: min(96vw, 90rem);
+  --shell-max-wide: min(96vw, 100rem);
+  --page-gutter: clamp(1rem, 2.5vw, 2rem);
+  --section-gap: clamp(1.25rem, 2.5vw, 2rem);
+  --bottom-bar-offset: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+
   color-scheme: light;
 }
 

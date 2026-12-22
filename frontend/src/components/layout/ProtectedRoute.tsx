@@ -9,9 +9,9 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-bg flex items-center justify-center p-6">
+      <div className="min-h-screen min-h-dvh bg-bg flex items-center justify-center p-4 sm:p-6">
         <div className="w-full max-w-md space-y-4">
-          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-8 w-2/5 max-w-[10rem]" />
           <Skeleton className="h-28 w-full" />
           <Skeleton className="h-28 w-full" />
         </div>

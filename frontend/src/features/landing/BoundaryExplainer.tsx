@@ -9,10 +9,10 @@ import {
 
 export function BoundaryExplainer() {
   return (
-    <section className="border-b border-border bg-surface py-16 lg:py-24">
-      <div className="mx-auto max-w-[1200px] px-5 flex flex-col gap-10">
-        <div className="max-w-[62ch]">
-          <div className="flex items-center gap-2 mb-2.5">
+    <section className="border-b border-border bg-surface py-[clamp(3rem,6vw,6rem)]">
+      <div className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-12 flex flex-col gap-8 sm:gap-10">
+        <div className="max-w-[65ch]">
+          <div className="flex flex-wrap items-center gap-2 mb-2.5">
             <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
               Scheduling philosophy
             </span>
@@ -20,21 +20,21 @@ export function BoundaryExplainer() {
               {SAMPLE_COURSE_LABEL}
             </Chip>
           </div>
-          <h2 className="font-serif text-[30px] sm:text-[38px] font-medium text-ink">
+          <h2 className="font-serif text-[clamp(1.65rem,2.2vw+0.9rem,2.625rem)] font-medium leading-[1.14] text-ink">
             Why not equal-time splits?
           </h2>
-          <p className="mt-3 text-[15px] leading-[1.65] text-ink-muted">
+          <p className="mt-3 text-[clamp(0.9375rem,0.2vw+0.875rem,1rem)] leading-[1.65] text-ink-muted">
             Chopping a 4h 35m lecture into rigid 60-minute chunks forces you to stop mid-proof and
             spend the next evening re-learning the setup. Kramet Learn treats concept boundaries as the
             unit of scheduling.
           </p>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-5 sm:gap-6 lg:grid-cols-2 min-w-0">
           {/* Left: Arbitrary 60-minute equal splits */}
-          <div className="rounded-md border border-dashed border-danger/55 bg-bg p-5 sm:p-6 flex flex-col gap-5">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-serif text-[21px] font-medium text-ink">
+          <div className="min-w-0 rounded-md border border-dashed border-danger/55 bg-bg p-4 sm:p-6 flex flex-col gap-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <h3 className="font-serif text-[clamp(1.15rem,0.7vw+0.95rem,1.4rem)] font-medium text-ink min-w-0">
                 Arbitrary 60-minute cuts
               </h3>
               <Chip tone="danger" mono>
@@ -42,7 +42,7 @@ export function BoundaryExplainer() {
               </Chip>
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 min-w-0">
               <div
                 className="flex h-11 w-full overflow-hidden rounded-sm border border-dashed border-danger/55 bg-surface-2"
                 aria-label="Arbitrary 60-minute equal splits timeline"
@@ -51,7 +51,7 @@ export function BoundaryExplainer() {
                   <div
                     key={`${label}-${idx}`}
                     style={{ width: idx < 4 ? '21.8%' : '12.8%' }}
-                    className={`h-full flex items-center justify-center font-mono text-[11px] text-ink-muted tabular-nums ${
+                    className={`h-full flex items-center justify-center font-mono text-[10px] sm:text-[11px] text-ink-muted tabular-nums ${
                       idx > 0 ? 'border-l-2 border-dashed border-danger' : ''
                     }`}
                   >
@@ -83,9 +83,9 @@ export function BoundaryExplainer() {
           </div>
 
           {/* Right: Kramet Learn boundary-aware plan */}
-          <div className="rounded-md border border-ink/30 bg-bg p-5 sm:p-6 flex flex-col gap-5">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-serif text-[21px] font-medium text-ink">
+          <div className="min-w-0 rounded-md border border-ink/30 bg-bg p-4 sm:p-6 flex flex-col gap-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <h3 className="font-serif text-[clamp(1.15rem,0.7vw+0.95rem,1.4rem)] font-medium text-ink min-w-0">
                 Kramet Learn boundary-aware plan
               </h3>
               <Chip tone="done" mono>
@@ -102,7 +102,7 @@ export function BoundaryExplainer() {
 
             <ul className="flex flex-col gap-3 border-t border-dashed border-border pt-4 text-[14px]">
               <li className="flex items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <span className="font-mono text-[11px] font-semibold text-done uppercase tracking-[0.06em] tabular-nums">
                     DAY 01 · 75m
                   </span>
@@ -115,7 +115,7 @@ export function BoundaryExplainer() {
                 </span>
               </li>
               <li className="flex items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <span className="font-mono text-[11px] font-semibold text-ink uppercase tracking-[0.06em] tabular-nums">
                     DAY 02 · 64m
                   </span>

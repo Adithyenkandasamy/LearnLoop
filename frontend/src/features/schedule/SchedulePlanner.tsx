@@ -90,9 +90,9 @@ export function SchedulePlanner({
 
   return (
     <div className="space-y-6">
-      <Card variant="subtle" className="p-4 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div className="space-y-2">
+      <Card variant="subtle" className="p-4 space-y-4 min-w-0">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 min-w-0">
+          <div className="space-y-2 min-w-0">
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
               Daily target (minutes)
             </p>
@@ -158,7 +158,7 @@ export function SchedulePlanner({
       </Card>
 
       {schedule && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 min-w-0">
           {schedule.days.map((day) => (
             <div
               key={day.id}
@@ -168,7 +168,7 @@ export function SchedulePlanner({
               }}
               onDragLeave={() => setDropDay(null)}
               onDrop={(e) => handleDrop(e, day.day_number)}
-              className={cn('rounded-md transition-all', dropDay === day.day_number && 'ring-2 ring-accent')}
+              className={cn('rounded-md min-w-0 transition-all', dropDay === day.day_number && 'ring-2 ring-accent')}
             >
               <DayCard
                 dayNumber={day.day_number}
@@ -180,7 +180,7 @@ export function SchedulePlanner({
                 overflowNote={day.is_overflow ? day.explanation : null}
                 isCompleted={day.status === 'completed'}
               >
-                <div className="space-y-2">
+                <div className="space-y-2 min-w-0">
                   {day.items.map((item) => (
                     <div
                       key={item.id}
@@ -189,22 +189,22 @@ export function SchedulePlanner({
                         e.dataTransfer.setData('text/plain', item.topic_id);
                         setDraggingTopicId(item.topic_id);
                       }}
-                      className="flex items-center justify-between gap-2 rounded-sm border border-border bg-bg px-2.5 py-2 text-[13px]"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-sm border border-border bg-bg px-2.5 py-2 text-[13px] min-w-0"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
                         {!item.is_completed && (
                           <GripVertical className="h-3.5 w-3.5 shrink-0 text-ink-muted cursor-grab" strokeWidth={1.5} />
                         )}
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           {item.lesson_id ? (
                             <Link
                               to={`/courses/${courseId}/lessons/${item.lesson_id}`}
-                              className="block truncate font-medium text-ink hover:text-accent-text"
+                              className="block break-words sm:truncate font-medium text-ink hover:text-accent-text"
                             >
                               {item.title}
                             </Link>
                           ) : (
-                            <span className="block truncate font-medium text-ink">{item.title}</span>
+                            <span className="block break-words sm:truncate font-medium text-ink">{item.title}</span>
                           )}
                           <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                             {formatDuration(item.duration_seconds)}
@@ -214,7 +214,7 @@ export function SchedulePlanner({
                       {!item.is_completed && schedule.days.length > 1 && (
                         <Select
                           aria-label={`Move ${item.title} to another day`}
-                          containerClassName="w-24 shrink-0"
+                          containerClassName="w-full sm:w-[min(100%,6.5rem)] shrink-0"
                           className="h-8 text-[12px] py-0 pl-2 pr-7"
                           value={String(day.day_number)}
                           onChange={(e) => void handleMove(item.topic_id, Number(e.target.value))}

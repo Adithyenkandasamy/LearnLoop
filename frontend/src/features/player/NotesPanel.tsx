@@ -68,13 +68,13 @@ export function NotesPanel({
 
   if (mode === 'ai') {
     return lesson.ai_notes.length === 0 ? (
-      <Card variant="subtle" className="p-4 text-[13px] text-ink-muted">
+      <Card variant="subtle" className="min-w-0 p-4 text-[13px] text-ink-muted break-words [overflow-wrap:anywhere]">
         No AI study notes for this lesson yet. Notes generate when the pipeline runs with your
-        configured LLM provider key (<code className="font-mono">GEMINI_API_KEY</code> or{' '}
-        <code className="font-mono">ANTHROPIC_API_KEY</code>).
+        configured LLM provider key (<code className="font-mono break-all">GEMINI_API_KEY</code> or{' '}
+        <code className="font-mono break-all">ANTHROPIC_API_KEY</code>).
       </Card>
     ) : (
-      <div className="space-y-3">
+      <div className="min-w-0 space-y-3">
         {lesson.ai_notes.map((note) => (
           <MarkerNote
             key={note.id}
@@ -82,7 +82,7 @@ export function NotesPanel({
             timestampSeconds={note.timestamp_seconds}
             onSeek={onSeek}
           >
-            <p className="whitespace-pre-wrap">{note.content_markdown}</p>
+            <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{note.content_markdown}</p>
           </MarkerNote>
         ))}
       </div>
@@ -93,9 +93,9 @@ export function NotesPanel({
     return lesson.key_terms.length === 0 ? (
       <p className="text-[13px] text-ink-muted">No key concepts extracted for this topic yet.</p>
     ) : (
-      <div className="flex flex-wrap gap-2">
+      <div className="flex min-w-0 flex-wrap gap-2">
         {lesson.key_terms.map((term) => (
-          <span key={term} className="marker-underline text-[14px] font-medium text-ink">
+          <span key={term} className="marker-underline max-w-full text-[14px] font-medium text-ink break-words [overflow-wrap:anywhere]">
             {term}
           </span>
         ))}
@@ -109,15 +109,15 @@ export function NotesPanel({
       .sort((a, b) => (a.timestamp_seconds ?? 0) - (b.timestamp_seconds ?? 0));
 
     return (
-      <div className="space-y-2">
-        <div className="flex items-center justify-between rounded-sm border border-border bg-bg px-3 py-2 text-[13px]">
-          <span>Lesson start</span>
-          <TimestampChip seconds={lesson.start_seconds} onSeek={onSeek} />
+      <div className="min-w-0 space-y-2">
+        <div className="flex items-center justify-between gap-2 rounded-sm border border-border bg-bg px-3 py-2 text-[13px] min-w-0">
+          <span className="min-w-0 truncate">Lesson start</span>
+          <TimestampChip seconds={lesson.start_seconds} onSeek={onSeek} className="shrink-0" />
         </div>
         {stamped.map((n) => (
-          <div key={n.id} className="flex items-center justify-between gap-2 rounded-sm border border-border bg-bg px-3 py-2 text-[13px]">
-            <span className="truncate">{n.title}</span>
-            <TimestampChip seconds={n.timestamp_seconds!} onSeek={onSeek} />
+          <div key={n.id} className="flex items-center justify-between gap-2 rounded-sm border border-border bg-bg px-3 py-2 text-[13px] min-w-0">
+            <span className="min-w-0 flex-1 truncate">{n.title}</span>
+            <TimestampChip seconds={n.timestamp_seconds!} onSeek={onSeek} className="shrink-0" />
           </div>
         ))}
       </div>
@@ -125,10 +125,10 @@ export function NotesPanel({
   }
 
   return (
-    <div className="space-y-4">
-      <form onSubmit={handleSave} className="space-y-2.5 border-b border-dashed border-border pb-4">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+    <div className="min-w-0 space-y-4">
+      <form onSubmit={handleSave} className="min-w-0 space-y-2.5 border-b border-dashed border-border pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+          <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted whitespace-nowrap">
             New note at {formatTimestamp(currentTime)}
           </span>
           <Button
@@ -167,14 +167,14 @@ export function NotesPanel({
         </Button>
       </form>
 
-      <div className="space-y-2.5">
+      <div className="min-w-0 space-y-2.5">
         {lesson.user_notes.length === 0 ? (
           <p className="text-[13px] text-ink-muted">No personal notes on this lesson yet.</p>
         ) : (
           lesson.user_notes.map((n) => (
-            <Card key={n.id} className="p-3 space-y-1.5">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-[13px] font-semibold text-ink">{n.title}</p>
+            <Card key={n.id} className="min-w-0 p-3 space-y-1.5">
+              <div className="flex items-start justify-between gap-2 min-w-0">
+                <p className="min-w-0 flex-1 text-[13px] font-semibold text-ink break-words [overflow-wrap:anywhere]">{n.title}</p>
                 <div className="flex items-center gap-1 shrink-0">
                   {typeof n.timestamp_seconds === 'number' && (
                     <TimestampChip seconds={n.timestamp_seconds} onSeek={onSeek} />
@@ -189,7 +189,7 @@ export function NotesPanel({
                   </button>
                 </div>
               </div>
-              <p className="text-[13px] text-ink-muted whitespace-pre-wrap">{n.content_markdown}</p>
+              <p className="text-[13px] text-ink-muted whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{n.content_markdown}</p>
             </Card>
           ))
         )}

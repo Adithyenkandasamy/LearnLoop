@@ -28,7 +28,7 @@ export function Chip({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-medium leading-5 whitespace-nowrap',
+        'inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-medium leading-5 whitespace-nowrap',
         mono && 'font-mono tabular-nums',
         TONE_CLASSES[tone],
         className,
@@ -59,7 +59,7 @@ export function SelectableChip({
       type={type}
       aria-pressed={selected}
       className={cn(
-        'inline-flex items-center justify-center rounded-full border px-3 py-1 text-[13px] font-medium transition-colors duration-fast ease-paper',
+        'inline-flex max-w-full items-center justify-center rounded-full border px-3 py-1 text-center text-[13px] font-medium transition-colors duration-fast ease-paper',
         mono && 'font-mono tabular-nums',
         selected
           ? 'bg-ink border-ink text-surface'

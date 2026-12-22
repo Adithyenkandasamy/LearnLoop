@@ -32,7 +32,7 @@ export function ForgotPasswordPage() {
         </Link>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
         <Input
           label="Email"
           type="email"
@@ -44,13 +44,13 @@ export function ForgotPasswordPage() {
         />
 
         {sentMessage && (
-          <p role="status" className="rounded-sm border border-done/40 bg-[var(--done-wash)] px-3 py-2 text-[13px] text-done">
+          <p role="status" className="rounded-sm border border-done/40 bg-[var(--done-wash)] px-3 py-2 text-[13px] text-done break-words">
             {sentMessage}
           </p>
         )}
 
         {error && (
-          <p role="alert" className="rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger">
+          <p role="alert" className="rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger break-words">
             {error}
           </p>
         )}

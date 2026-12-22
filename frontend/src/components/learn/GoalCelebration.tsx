@@ -36,13 +36,13 @@ export function GoalCelebration({
   return (
     <div
       className={cn(
-        'flex flex-col items-center text-center gap-3 py-4 px-5 rounded-md border border-border bg-surface',
+        'flex w-full min-w-0 max-w-full flex-col items-center text-center gap-3 py-4 px-4 sm:px-5 rounded-md border border-border bg-surface',
         className,
       )}
       role="status"
       aria-live="polite"
     >
-      <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+      <div className="relative inline-flex max-w-full aspect-square items-center justify-center" style={{ width: size, height: size }}>
         <svg
           width={size}
           height={size}
@@ -82,8 +82,10 @@ export function GoalCelebration({
         </div>
       </div>
 
-      <div className="space-y-1">
-        <h3 className="font-serif text-[20px] font-medium leading-tight text-ink">{title}</h3>
+      <div className="space-y-1 min-w-0 max-w-full">
+        <h3 className="font-serif text-[clamp(1.125rem,1rem+0.4vw,1.25rem)] font-medium leading-tight text-ink break-words">
+          {title}
+        </h3>
         {(subtitle || typeof streakDays === 'number') && (
           <p className="font-mono text-[12px] text-ink-muted tabular-nums">
             {subtitle ?? `${streakDays} ${streakDays === 1 ? 'day' : 'days'} in a row`}
