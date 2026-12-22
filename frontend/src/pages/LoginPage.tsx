@@ -43,7 +43,7 @@ export function LoginPage() {
       subtitle="Pick up right where you paused in your study plan."
       footer={
         <>
-          New to LearnLoop?{' '}
+          New to Kramet Learn?{' '}
           <Link to={signupLink} className="font-medium text-ink underline underline-offset-4 hover:text-accent-text">
             Create an account
           </Link>

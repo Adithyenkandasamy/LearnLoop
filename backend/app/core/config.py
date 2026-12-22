@@ -22,7 +22,7 @@ def normalize_database_url(url: str) -> str:
 
 
 class Settings(BaseSettings):
-    """Typed environment configuration for LearnLoop."""
+    """Typed environment configuration for Kramet Learn."""
 
     model_config = SettingsConfigDict(
         env_file=(_REPO_ROOT / ".env", _BACKEND_DIR / ".env"),
@@ -31,7 +31,7 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    app_name: str = "LearnLoop"
+    app_name: str = "Kramet Learn"
     environment: Literal["development", "staging", "production", "test"] = "development"
     debug: bool = False
     log_level: str = "INFO"

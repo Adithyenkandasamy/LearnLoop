@@ -87,7 +87,7 @@ export function LectureTape({
       <div className="flex flex-col gap-1">
         {comparisonMode && (
           <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.06em] text-ink">
-            <span>LearnLoop topic tape (ends at concept boundaries)</span>
+            <span>Kramet Learn topic tape (ends at concept boundaries)</span>
             <span className="tabular-nums">{uniqueDays.length} days</span>
           </div>
         )}

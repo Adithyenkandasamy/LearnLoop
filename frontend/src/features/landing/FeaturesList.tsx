@@ -51,7 +51,7 @@ const FEATURES: FeatureEntry[] = [
     number: '03',
     title: 'Topic-boundary scheduling',
     description:
-      'Instead of slicing a lecture at arbitrary clock marks, days end where concepts end. When a day runs past your target, LearnLoop tells you why in plain language.',
+      'Instead of slicing a lecture at arbitrary clock marks, days end where concepts end. When a day runs past your target, Kramet Learn tells you why in plain language.',
     artifact: (
       <DayCard
         dayNumber={SAMPLE_DAYS[0]?.dayNumber ?? 1}
@@ -151,7 +151,7 @@ export function FeaturesList() {
     <section id="features" className="border-b border-border bg-surface py-16 lg:py-24">
       <div className="mx-auto max-w-[1200px] px-5">
         <div className="max-w-[60ch] mb-12 lg:mb-16">
-          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted mb-2.5">What LearnLoop builds for you</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted mb-2.5">What Kramet Learn builds for you</p>
           <h2 className="font-serif text-[30px] sm:text-[38px] font-medium text-ink">
             Built for finishing long technical lectures, not bookmarking them.
           </h2>

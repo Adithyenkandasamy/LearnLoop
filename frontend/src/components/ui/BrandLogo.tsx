@@ -1,44 +1,34 @@
-import type { SVGProps } from 'react';
+import type { ImgHTMLAttributes, SVGProps } from 'react';
 import { cn } from '@/lib/cn';
 
 export type BrandVariant = 'light' | 'dark' | 'mono';
 
-export interface LogoMarkProps extends SVGProps<SVGSVGElement> {
+export interface LogoMarkProps
+  extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'width' | 'height' | 'src'> {
   size?: number;
   variant?: BrandVariant;
 }
 
 /**
- * Single continuous stroke lowercase "l" curling into a closed loop at the base.
- * Designed on a 24px grid matching favicon.svg.
+ * Kramet Learn brand mark rendered from the cropped transparent PNG icon.
  */
-export function LogoMark({ size = 24, variant = 'light', className, ...props }: LogoMarkProps) {
-  const strokeColor =
-    variant === 'mono'
-      ? 'currentColor'
-      : variant === 'dark'
-        ? '#FF7B50'
-        : 'var(--accent)';
-
+export function LogoMark({
+  size = 24,
+  variant: _variant = 'light',
+  className,
+  alt = '',
+  ...props
+}: LogoMarkProps) {
   return (
-    <svg
+    <img
+      src="/kramet-logo.png"
+      alt={alt}
       width={size}
       height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className={cn('shrink-0', className)}
+      aria-hidden={alt === '' ? true : undefined}
+      className={cn('shrink-0 object-contain select-none', className)}
       {...props}
-    >
-      <path
-        d="M8.5 3.5V15.5C8.5 18.7 10.9 20.5 13.5 20.5C16.1 20.5 18 18.7 18 16.3C18 13.9 15.9 12.5 13.5 12.5C10.9 12.5 8.5 14.2 8.5 16.4"
-        stroke={strokeColor}
-        strokeWidth={2.2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    />
   );
 }
 
@@ -48,7 +38,7 @@ export interface WordmarkProps {
 }
 
 /**
- * Fraunces wordmark where the second "L" is set slightly heavier to anchor the loop motif.
+ * Fraunces wordmark for Kramet Learn.
  */
 export function Wordmark({ variant = 'light', className }: WordmarkProps) {
   const colorClass =
@@ -66,9 +56,8 @@ export function Wordmark({ variant = 'light', className }: WordmarkProps) {
         className,
       )}
     >
+      <span className="font-semibold">Kramet</span>{' '}
       <span className="font-normal">Learn</span>
-      <span className="font-semibold">L</span>
-      <span className="font-normal">oop</span>
     </span>
   );
 }
@@ -100,7 +89,7 @@ export interface FlameIconProps extends SVGProps<SVGSVGElement> {
 }
 
 /**
- * Custom LearnLoop flame icon in the same rounded single-stroke language as LogoMark.
+ * Custom Kramet Learn flame icon in a rounded single-stroke language.
  * Active state fills lightly with the burnt-orange accent; inactive stays hairline ink-muted.
  */
 export function FlameIcon({ size = 20, active = true, className, ...props }: FlameIconProps) {

@@ -99,7 +99,7 @@ def build_grounded_system_prompt(context: AssistantContext) -> str:
     )
     notes_block = context.lesson_notes.strip() if context.lesson_notes else "(No notes available.)"
     return (
-        "You are LearnLoop's grounded study assistant. Answer the learner's question "
+        "You are Kramet Learn's grounded study assistant. Answer the learner's question "
         "strictly using the provided lecture context.\n\n"
         "GROUNDING RULES:\n"
         "1. Clearly separate your answer into two sections whenever both apply:\n"

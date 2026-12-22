@@ -58,7 +58,7 @@ export function NotesPanel({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'learnloop-notes.md';
+      a.download = 'kramet-learn-notes.md';
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {

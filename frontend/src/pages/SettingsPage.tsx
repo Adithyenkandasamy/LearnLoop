@@ -64,7 +64,7 @@ export function SettingsPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'learnloop-export.json';
+      a.download = 'kramet-learn-export.json';
       a.click();
       URL.revokeObjectURL(url);
       pushToast({ title: 'Export downloaded', tone: 'success' });

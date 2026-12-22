@@ -13,7 +13,7 @@ export interface GoalCelebrationProps {
 }
 
 /**
- * Restrained daily-goal celebration: the LearnLoop SVG ring draws closed
+ * Restrained daily-goal celebration: the Kramet Learn SVG ring draws closed
  * and the custom FlameIcon ignites over 600ms. No confetti or emoji rain;
  * automatically respects prefers-reduced-motion via CSS classes.
  */

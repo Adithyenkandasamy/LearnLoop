@@ -19,18 +19,18 @@ interface PageCopy {
 
 const PAGE_COPY: Record<StaticPageKey, PageCopy> = {
   about: {
-    kicker: 'About LearnLoop',
+    kicker: 'About Kramet Learn',
     title: 'Long videos deserve a syllabus, not a scrub bar.',
-    lead: 'LearnLoop turns multi-hour YouTube lectures and playlists into calm, topic-boundary study plans with grounded notes and honest progress tracking.',
+    lead: 'Kramet Learn turns multi-hour YouTube lectures and playlists into calm, topic-boundary study plans with grounded notes and honest progress tracking.',
     updated: 'Last updated December 2026',
     sections: [
       {
         heading: 'Why we built this',
-        body: 'Technical lectures are easy to bookmark and hard to finish. Dividing a three-hour video into equal clock slices cuts ideas in half. LearnLoop analyzes real transcript timestamps so every study day finishes at a natural concept boundary whenever possible.',
+        body: 'Technical lectures are easy to bookmark and hard to finish. Dividing a three-hour video into equal clock slices cuts ideas in half. Kramet Learn analyzes real transcript timestamps so every study day finishes at a natural concept boundary whenever possible.',
       },
       {
         heading: 'Honest AI usage',
-        body: 'Outline extraction, summaries, quizzes, and the course assistant run through a real language model configured via your environment. LearnLoop never invents placeholder lessons, fake transcripts, or fabricated quiz scores when an API key or caption file is missing.',
+        body: 'Outline extraction, summaries, quizzes, and the course assistant run through a real language model configured via your environment. Kramet Learn never invents placeholder lessons, fake transcripts, or fabricated quiz scores when an API key or caption file is missing.',
       },
       {
         heading: 'Built to respect your time',
@@ -41,7 +41,7 @@ const PAGE_COPY: Record<StaticPageKey, PageCopy> = {
   contact: {
     kicker: 'Contact',
     title: 'Questions, bug reports, and feedback.',
-    lead: 'LearnLoop is designed to be self-hostable and transparent. Reach the maintainers through your deployment channel or project repository.',
+    lead: 'Kramet Learn is designed to be self-hostable and transparent. Reach the maintainers through your deployment channel or project repository.',
     updated: 'Last updated December 2026',
     sections: [
       {
@@ -65,7 +65,7 @@ const PAGE_COPY: Record<StaticPageKey, PageCopy> = {
     updated: 'Last updated December 2026',
     sections: [
       {
-        heading: 'What LearnLoop stores',
+        heading: 'What Kramet Learn stores',
         body: 'We store your email, display name, password hash (Argon2id), preferred IANA timezone, theme preference, courses you create, transcripts you upload or paste, generated outlines, notes, quiz attempts, and deduplicated watch intervals.',
       },
       {
@@ -84,13 +84,13 @@ const PAGE_COPY: Record<StaticPageKey, PageCopy> = {
   },
   terms: {
     kicker: 'Terms of Use',
-    title: 'Plain-spoken terms for using LearnLoop.',
-    lead: 'LearnLoop helps you organize study material you are legally allowed to watch on YouTube or transcripts you supply yourself.',
+    title: 'Plain-spoken terms for using Kramet Learn.',
+    lead: 'Kramet Learn helps you organize study material you are legally allowed to watch on YouTube or transcripts you supply yourself.',
     updated: 'Last updated December 2026',
     sections: [
       {
         heading: 'YouTube and transcript compliance',
-        body: 'LearnLoop does not download or redistribute YouTube video files. Playback runs through the official YouTube IFrame embed. Unofficial transcript scraping is disabled by default (ENABLE_UNOFFICIAL_TRANSCRIPTS=false) to respect YouTube Terms of Service.',
+        body: 'Kramet Learn does not download or redistribute YouTube video files. Playback runs through the official YouTube IFrame embed. Unofficial transcript scraping is disabled by default (ENABLE_UNOFFICIAL_TRANSCRIPTS=false) to respect YouTube Terms of Service.',
       },
       {
         heading: 'User-provided transcripts',
@@ -155,7 +155,7 @@ export function StaticPage({ page }: StaticPageProps) {
 
       <footer className="border-t border-border py-6">
         <div className="mx-auto max-w-[960px] px-5 flex flex-wrap items-center justify-between gap-4 text-[13px] text-ink-muted">
-          <span>LearnLoop</span>
+          <span>Kramet Learn</span>
           <div className="flex items-center gap-5">
             <Link to="/about" className="hover:text-ink">About</Link>
             <Link to="/contact" className="hover:text-ink">Contact</Link>

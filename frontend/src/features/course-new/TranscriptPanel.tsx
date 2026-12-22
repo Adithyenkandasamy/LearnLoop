@@ -29,7 +29,7 @@ export function TranscriptPanel({
         </p>
         <h2 className="font-serif text-[22px] font-medium text-ink">Attach the lecture transcript</h2>
         <p className="text-[14px] text-ink-muted">
-          LearnLoop respects YouTube Terms of Service and does not scrape captions by default.
+          Kramet Learn respects YouTube Terms of Service and does not scrape captions by default.
           Upload an SRT/VTT file you own or paste a transcript below.
         </p>
       </div>

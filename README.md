@@ -1,6 +1,6 @@
-# LearnLoop
+# Kramet Learn
 
-LearnLoop turns long-form YouTube lectures and playlists into structured, topic-boundary daily study plans—complete with timestamped notes, evidence-verified quizzes, a grounded course assistant, and timezone-aware streaks.
+Kramet Learn turns long-form YouTube lectures and playlists into structured, topic-boundary daily study plans—complete with timestamped notes, evidence-verified quizzes, a grounded course assistant, and timezone-aware streaks.
 
 - **Frontend:** React 18, TypeScript (strict), Vite 6, Tailwind CSS v3, TanStack Query, Zustand, Recharts (`frontend/`)
 - **Backend:** Python 3.12+ (FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, Argon2id + JWT + rotating HTTP-only refresh cookies) inside a virtual environment (`backend/.venv`)
@@ -174,12 +174,12 @@ Open `http://localhost:5173`.
 
 ## YouTube Terms of Service & Transcript Compliance
 
-LearnLoop is built to respect YouTube's Terms of Service:
+Kramet Learn is built to respect YouTube's Terms of Service:
 
-- **Playback:** Uses the official YouTube IFrame Player API embed. LearnLoop never downloads, caches, or redistributes video/audio streams.
+- **Playback:** Uses the official YouTube IFrame Player API embed. Kramet Learn never downloads, caches, or redistributes video/audio streams.
 - **Metadata:** Uses the official YouTube Data API v3 (`YOUTUBE_API_KEY`). Private, deleted, region-blocked, live, and age-restricted videos return distinct, recoverable error messages.
 - **Transcripts:** Unofficial transcript scraping is **disabled by default** (`ENABLE_UNOFFICIAL_TRANSCRIPTS=false`). Attempting to call the unofficial adapter raises a clear `ClearDisabledError` documenting ToS restrictions.
-- **User-supplied transcripts:** When captions are unavailable, users can upload **SRT** or **VTT** files or paste **plain text**. When plain text has no timestamps, LearnLoop sets `has_timestamps=False` explicitly and never fabricates seek positions.
+- **User-supplied transcripts:** When captions are unavailable, users can upload **SRT** or **VTT** files or paste **plain text**. When plain text has no timestamps, Kramet Learn sets `has_timestamps=False` explicitly and never fabricates seek positions.
 
 ---
 

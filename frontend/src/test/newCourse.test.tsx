@@ -79,7 +79,7 @@ const SAMPLE_JOB_RUNNING: ProcessingJobDTO = {
   stage: 'analyzing_video',
   status: 'running',
   progress_pct: 40,
-  message: 'Analyzing video segments with Gemini...',
+  message: 'Analyzing video segments with AI...',
   error_code: null,
   error_detail: null,
   attempts: 1,
@@ -160,7 +160,7 @@ describe('NewCoursePage 3-step transcript-free wizard', () => {
     });
 
     expect(screen.getByText(/step 3 · generate course/i)).toBeInTheDocument();
-    expect(screen.getByText('Analyzing video with Gemini')).toBeInTheDocument();
+    expect(screen.getByText('Analyzing video with AI')).toBeInTheDocument();
     expect(screen.getByText('Playlist progress: 1 of 2 videos')).toBeInTheDocument();
     expect(screen.queryByText(/upload \.srt/i)).not.toBeInTheDocument();
   });
@@ -258,7 +258,7 @@ describe('NewCoursePage 3-step transcript-free wizard', () => {
       stage: 'queued',
       progress_pct: 0,
       attempts: 0,
-      message: 'Queued for automatic Gemini video analysis.',
+      message: 'Queued for automatic AI video analysis.',
       checkpoint: { playlist_completed_count: 1, playlist_total_count: 3 },
       started_at: null,
       created_at: oldIso,

@@ -25,7 +25,7 @@ export function BoundaryExplainer() {
           </h2>
           <p className="mt-3 text-[15px] leading-[1.65] text-ink-muted">
             Chopping a 4h 35m lecture into rigid 60-minute chunks forces you to stop mid-proof and
-            spend the next evening re-learning the setup. LearnLoop treats concept boundaries as the
+            spend the next evening re-learning the setup. Kramet Learn treats concept boundaries as the
             unit of scheduling.
           </p>
         </div>
@@ -82,11 +82,11 @@ export function BoundaryExplainer() {
             </ul>
           </div>
 
-          {/* Right: LearnLoop boundary-aware plan */}
+          {/* Right: Kramet Learn boundary-aware plan */}
           <div className="rounded-md border border-ink/30 bg-bg p-5 sm:p-6 flex flex-col gap-5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-serif text-[21px] font-medium text-ink">
-                LearnLoop boundary-aware plan
+                Kramet Learn boundary-aware plan
               </h3>
               <Chip tone="done" mono>
                 Topics intact

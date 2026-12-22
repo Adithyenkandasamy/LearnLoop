@@ -1,4 +1,4 @@
-"""LearnLoop FastAPI application factory, middleware, error handlers, and router mounting."""
+"""Kramet Learn FastAPI application factory, middleware, error handlers, and router mounting."""
 
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ class _SecurityHeadersMiddleware:
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
-    """Create and configure the LearnLoop FastAPI application."""
+    """Create and configure the Kramet Learn FastAPI application."""
     cfg = settings or get_settings()
     app = FastAPI(
         title=f"{cfg.app_name} API",
@@ -196,7 +196,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/")
     async def root() -> dict[str, str]:
-        return {"message": "Welcome to the LearnLoop API"}
+        return {"message": "Welcome to the Kramet Learn API"}
 
     return app
 

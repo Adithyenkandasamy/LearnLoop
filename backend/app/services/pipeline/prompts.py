@@ -16,7 +16,7 @@ from app.services.youtube.url_parser import VideoChapter
 PROMPT_VERSION = "v1.1.0"
 
 SYSTEM_COURSE_ARCHITECT = (
-    "You are an expert curriculum designer for LearnLoop. Extract accurate, "
+    "You are an expert curriculum designer for Kramet Learn. Extract accurate, "
     "well-structured topics, subtopics, study notes, and comprehension checks "
     "strictly grounded in the provided lecture transcript. Never invent facts, "
     "quotes, or timestamps that do not appear in the transcript."

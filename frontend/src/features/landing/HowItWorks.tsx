@@ -9,7 +9,7 @@ const STEPS = [
     number: '02',
     title: 'Choose your daily study target',
     description:
-      'Pick how many minutes you want to study per session and which weekdays you plan to show up. LearnLoop records progress in your local IANA timezone.',
+      'Pick how many minutes you want to study per session and which weekdays you plan to show up. Kramet Learn records progress in your local IANA timezone.',
   },
   {
     number: '03',

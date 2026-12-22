@@ -64,7 +64,7 @@ def export_notes_markdown(
     db: Session = Depends(get_db),
 ) -> PlainTextResponse:
     repo = NoteRepository(db)
-    heading = "# LearnLoop Notes Export\n"
+    heading = "# Kramet Learn Notes Export\n"
     if course_id is not None:
         course = CourseRepository(db).get_or_raise(user.id, course_id)
         rows = repo.list_for_course(user.id, course_id)
@@ -80,7 +80,7 @@ def export_notes_markdown(
         meta_parts.append("Source: AI" if note.is_ai_generated else "Source: Personal")
         blocks.append(f"## {note.title}\n_{' · '.join(meta_parts)}_\n\n{note.content_markdown}\n")
 
-    filename = "learnloop-notes.md"
+    filename = "kramet-learn-notes.md"
     return PlainTextResponse(
         content="\n".join(blocks),
         media_type="text/markdown; charset=utf-8",

@@ -73,7 +73,7 @@ export function DashboardPage() {
                       Your desk is clear
                     </h3>
                     <p className="text-[14px] text-ink-muted">
-                      Paste a YouTube lecture or playlist link, attach a transcript, and LearnLoop
+                      Paste a YouTube lecture or playlist link, attach a transcript, and Kramet Learn
                       will organize topics into a day-by-day study plan.
                     </p>
                   </div>

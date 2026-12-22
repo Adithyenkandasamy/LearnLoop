@@ -96,7 +96,7 @@ describe('LandingPage', () => {
       screen.getByRole('heading', { level: 2, name: 'Why not equal-time splits?' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Arbitrary 60-minute cuts')).toBeInTheDocument();
-    expect(screen.getByText('LearnLoop boundary-aware plan')).toBeInTheDocument();
+    expect(screen.getByText('Kramet Learn boundary-aware plan')).toBeInTheDocument();
   });
 
   it('contains zero dead links in the footer', () => {
@@ -117,7 +117,7 @@ describe('StaticPage', () => {
     ['about', 'Long videos deserve a syllabus, not a scrub bar.'],
     ['contact', 'Questions, bug reports, and feedback.'],
     ['privacy', 'Your study data belongs to you.'],
-    ['terms', 'Plain-spoken terms for using LearnLoop.'],
+    ['terms', 'Plain-spoken terms for using Kramet Learn.'],
   ] as const)('renders %s page with back link', (page, heading) => {
     render(
       <MemoryRouter>

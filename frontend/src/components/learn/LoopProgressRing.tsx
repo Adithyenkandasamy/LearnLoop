@@ -13,7 +13,7 @@ export interface LoopProgressRingProps {
 
 /**
  * Circular SVG progress ring that leaves a subtle open notch while in progress
- * and visually closes into a continuous LearnLoop ring at 100%.
+ * and visually closes into a continuous Kramet Learn ring at 100%.
  */
 export function LoopProgressRing({
   progress,

@@ -523,7 +523,7 @@ def _main(config: WorkerConfig | None = None) -> int:
         stop_event = asyncio.Event()
         _install_signal_handlers(asyncio.get_running_loop(), stop_event)
         logger.info(
-            "LearnLoop job worker started "
+            "Kramet Learn job worker started "
             "(poll_interval=%.1fs, max_attempts=%d, stale_after=%ds).",
             cfg.poll_interval_seconds,
             cfg.max_attempts,
@@ -534,12 +534,12 @@ def _main(config: WorkerConfig | None = None) -> int:
     try:
         asyncio.run(_run())
     except KeyboardInterrupt:
-        logger.info("LearnLoop job worker interrupted; shutting down cleanly.")
+        logger.info("Kramet Learn job worker interrupted; shutting down cleanly.")
     except Exception:
-        logger.exception("LearnLoop job worker terminated due to an unexpected error.")
+        logger.exception("Kramet Learn job worker terminated due to an unexpected error.")
         return 1
     else:
-        logger.info("LearnLoop job worker stopped cleanly.")
+        logger.info("Kramet Learn job worker stopped cleanly.")
     finally:
         try:
             get_engine().dispose()
