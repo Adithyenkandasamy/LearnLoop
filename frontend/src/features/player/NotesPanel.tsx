@@ -6,10 +6,11 @@ import {
   extractApiErrorMessage,
   useNoteMutations,
   type LessonDetailDTO,
-  type NoteDTO,
 } from '@/hooks';
 import { formatTimestamp } from '@/lib/time';
 import { useUiStore } from '@/stores/uiStore';
+import { TimelineEntryCard } from './TimelineEntryCard';
+import { buildLessonTimeline } from './timesTimeline';
 
 export function NotesPanel({
   courseId,
@@ -104,22 +105,39 @@ export function NotesPanel({
   }
 
   if (mode === 'timestamps') {
-    const stamped: NoteDTO[] = [...lesson.ai_notes, ...lesson.user_notes]
-      .filter((n) => typeof n.timestamp_seconds === 'number')
-      .sort((a, b) => (a.timestamp_seconds ?? 0) - (b.timestamp_seconds ?? 0));
+    const entries = buildLessonTimeline(lesson);
+    const firstNoteStart =
+      entries.find(
+        (entry) =>
+          entry.kind === 'note' &&
+          entry.start.valid &&
+          entry.start.kind === 'seconds' &&
+          entry.start.seconds !== null,
+      )?.start.seconds ?? null;
 
     return (
       <div className="min-w-0 space-y-2">
-        <div className="flex items-center justify-between gap-2 rounded-sm border border-border bg-bg px-3 py-2 text-[13px] min-w-0">
-          <span className="min-w-0 truncate">Lesson start</span>
-          <TimestampChip seconds={lesson.start_seconds} onSeek={onSeek} className="shrink-0" />
-        </div>
-        {stamped.map((n) => (
-          <div key={n.id} className="flex items-center justify-between gap-2 rounded-sm border border-border bg-bg px-3 py-2 text-[13px] min-w-0">
-            <span className="min-w-0 flex-1 truncate">{n.title}</span>
-            <TimestampChip seconds={n.timestamp_seconds!} onSeek={onSeek} className="shrink-0" />
-          </div>
-        ))}
+        {entries.map((entry) => {
+          const start =
+            entry.start.valid && entry.start.kind === 'seconds' ? entry.start.seconds : null;
+          const end =
+            entry.end && entry.end.valid && entry.end.kind === 'seconds' ? entry.end.seconds : null;
+          const effectiveEnd =
+            entry.kind === 'lesson-start' && firstNoteStart !== null ? firstNoteStart : end;
+          const isActive =
+            start !== null &&
+            currentTime >= start &&
+            (effectiveEnd === null || currentTime < effectiveEnd);
+
+          return (
+            <TimelineEntryCard
+              key={entry.id}
+              entry={entry}
+              onSeek={onSeek}
+              isActive={isActive}
+            />
+          );
+        })}
       </div>
     );
   }
