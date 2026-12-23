@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, api } from '../api';
+import { ApiError, api, getAccessToken, setAccessToken, setUnauthorizedHandler } from '../api';
 
 describe('api client envelope and CSRF handling', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    setAccessToken(null);
+    setUnauthorizedHandler(null);
     document.cookie = 'll_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
   });
 
@@ -62,5 +64,107 @@ describe('api client envelope and CSRF handling', () => {
     const callInit = fetchSpy.mock.calls[0]?.[1];
     const headers = new Headers(callInit?.headers);
     expect(headers.get('X-CSRF-Token')).toBe('test-csrf-value-123');
+  });
+
+  it('does not wipe token or trigger unauthorized handler on transient 5xx during refresh', async () => {
+    setAccessToken('valid-48h-token');
+    const onUnauthorized = vi.fn();
+    setUnauthorizedHandler(onUnauthorized);
+
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ code: 'token_expired', message: 'Expired' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ code: 'server_error', message: 'Upstream down' }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+
+    await expect(api.get('/profile')).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+    expect(getAccessToken()).toBe('valid-48h-token');
+  });
+
+  it('does not wipe token or trigger unauthorized handler on network error during refresh', async () => {
+    setAccessToken('valid-48h-token');
+    const onUnauthorized = vi.fn();
+    setUnauthorizedHandler(onUnauthorized);
+
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ code: 'token_expired', message: 'Expired' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await expect(api.get('/profile')).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+    expect(getAccessToken()).toBe('valid-48h-token');
+  });
+
+  it('clears token and invokes unauthorized handler when refresh returns 401', async () => {
+    setAccessToken('expired-token');
+    const onUnauthorized = vi.fn();
+    setUnauthorizedHandler(onUnauthorized);
+
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ code: 'token_expired', message: 'Expired' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ code: 'invalid_refresh_token', message: 'Invalid' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+
+    await expect(api.get('/profile')).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    expect(getAccessToken()).toBeNull();
+  });
+
+  it('retries request with new token when refresh succeeds on 401', async () => {
+    setAccessToken('old-token');
+    const onUnauthorized = vi.fn();
+    setUnauthorizedHandler(onUnauthorized);
+
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ code: 'token_expired', message: 'Expired' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ access_token: 'fresh-48h-token' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ id: 'u1' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+
+    const result = await api.get<{ id: string }>('/profile');
+    expect(result).toEqual({ id: 'u1' });
+    expect(getAccessToken()).toBe('fresh-48h-token');
+    expect(onUnauthorized).not.toHaveBeenCalled();
+
+    const retryHeaders = new Headers(fetchSpy.mock.calls[2]?.[1]?.headers);
+    expect(retryHeaders.get('Authorization')).toBe('Bearer fresh-48h-token');
   });
 });

@@ -16,8 +16,13 @@ export class ApiError extends Error {
   }
 }
 
+interface RefreshResult {
+  token: string | null;
+  unauthorized: boolean;
+}
+
 let accessToken: string | null = null;
-let refreshPromise: Promise<string | null> | null = null;
+let refreshPromise: Promise<RefreshResult> | null = null;
 let onUnauthorizedHandler: (() => void) | null = null;
 
 export function setAccessToken(token: string | null): void {
@@ -86,9 +91,9 @@ async function parseErrorResponse(response: Response): Promise<ApiError> {
   return new ApiError(response.status, code, message, details);
 }
 
-async function rotateAccessToken(): Promise<string | null> {
+async function rotateAccessTokenWithStatus(): Promise<RefreshResult> {
   if (!refreshPromise) {
-    refreshPromise = (async () => {
+    refreshPromise = (async (): Promise<RefreshResult> => {
       try {
         const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
           method: 'POST',
@@ -96,22 +101,33 @@ async function rotateAccessToken(): Promise<string | null> {
           headers: buildHeaders('POST', undefined, false),
         });
         if (!res.ok) {
-          accessToken = null;
-          return null;
+          if (res.status === 401 || res.status === 403) {
+            accessToken = null;
+            return { token: null, unauthorized: true };
+          }
+          return { token: null, unauthorized: false };
         }
         const data = (await res.json()) as { access_token?: string };
         const nextToken = data.access_token ?? null;
+        if (!nextToken) {
+          accessToken = null;
+          return { token: null, unauthorized: true };
+        }
         accessToken = nextToken;
-        return nextToken;
+        return { token: nextToken, unauthorized: false };
       } catch {
-        accessToken = null;
-        return null;
+        return { token: null, unauthorized: false };
       } finally {
         refreshPromise = null;
       }
     })();
   }
   return refreshPromise;
+}
+
+async function rotateAccessToken(): Promise<string | null> {
+  const result = await rotateAccessTokenWithStatus();
+  return result.token;
 }
 
 export interface RequestOptions extends Omit<RequestInit, 'body'> {
@@ -161,10 +177,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     !path.includes('/auth/refresh') &&
     !path.includes('/auth/register')
   ) {
-    const refreshed = await rotateAccessToken();
-    if (refreshed) {
+    const refreshed = await rotateAccessTokenWithStatus();
+    if (refreshed.token) {
       response = await execute();
-    } else if (onUnauthorizedHandler) {
+    } else if (refreshed.unauthorized && onUnauthorizedHandler) {
       onUnauthorizedHandler();
     }
   }

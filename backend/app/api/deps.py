@@ -98,6 +98,18 @@ def set_auth_cookies(
 
 
 def clear_auth_cookies(response: Response, *, settings: Settings) -> None:
-    """Clear refresh and CSRF cookies on logout or account deletion."""
-    response.delete_cookie(key=settings.refresh_cookie_name, path="/api/v1/auth")
-    response.delete_cookie(key=settings.csrf_cookie_name, path="/")
+    """Clear refresh and CSRF cookies with matching attributes on logout or account deletion."""
+    response.delete_cookie(
+        key=settings.refresh_cookie_name,
+        path="/api/v1/auth",
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite=settings.cookie_samesite,
+    )
+    response.delete_cookie(
+        key=settings.csrf_cookie_name,
+        path="/",
+        httponly=False,
+        secure=settings.cookie_secure,
+        samesite=settings.cookie_samesite,
+    )

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   api,
+  ApiError,
   API_BASE_URL,
   getAccessToken,
   setAccessToken,
@@ -29,38 +30,41 @@ async function bootstrapSession(): Promise<UserDTO | null> {
   if (getAccessToken()) {
     try {
       return await api.get<UserDTO>('/profile', { skipAuthRefresh: true });
-    } catch {
-      setAccessToken(null);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setAccessToken(null);
+      } else {
+        throw err;
+      }
     }
   }
   const csrf = readCookie('ll_csrf') ?? readCookie('csrf_token');
   if (!csrf) {
     return null;
   }
-  try {
-    const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        Accept: 'application/json',
-        'X-CSRF-Token': csrf,
-      },
-    });
-    if (!res.ok) {
-      if (res.status === 401 || res.status === 403) {
-        document.cookie = 'll_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
-      }
+  const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      'X-CSRF-Token': csrf,
+    },
+  });
+  if (!res.ok) {
+    if (res.status === 401 || res.status === 403) {
+      const secureFlag =
+        typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `ll_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax${secureFlag}`;
       return null;
     }
-    const data = (await res.json()) as AuthTokenResponseDTO;
-    setAccessToken(data.access_token);
-    if (data.user.preferences?.theme) {
-      useUiStore.getState().setTheme(data.user.preferences.theme);
-    }
-    return data.user;
-  } catch {
-    return null;
+    throw new ApiError(res.status, `HTTP_${res.status}`, res.statusText || 'Refresh failed.');
   }
+  const data = (await res.json()) as AuthTokenResponseDTO;
+  setAccessToken(data.access_token);
+  if (data.user.preferences?.theme) {
+    useUiStore.getState().setTheme(data.user.preferences.theme);
+  }
+  return data.user;
 }
 
 export function useCurrentUser() {
