@@ -64,4 +64,4 @@ In **GitHub → LearnLoop → Settings → Secrets and variables → Actions**, 
    "destination": "https://api.yourdomain.com/api/$1"
    ```
 2. Deploy `frontend/` on Vercel (Root Directory: `frontend`).
-3. Push to `main` to trigger `.github/workflows/deploy.yml` (runs backend `pytest`/`ruff`/`mypy` + frontend `typecheck`/`lint`/`vitest`/`build`, pushes backend image to ACR, runs `alembic upgrade head`, and starts `backend` and `nginx` on the Azure VM).
+3. Push to `main` to trigger `.github/workflows/deploy.yml` (runs backend `pytest`/`ruff`/`mypy`, pushes the backend image to ACR, runs `alembic upgrade head`, and starts `backend` and `nginx` on the Azure VM).

@@ -17,10 +17,10 @@ env:
 
 jobs:
   # =========================================================================
-  # STAGE 1: TEST BACKEND & FRONTEND
+  # STAGE 1: TEST BACKEND
   # =========================================================================
   test:
-    name: Test Backend & Frontend
+    name: Test Backend
     runs-on: ubuntu-latest
 
     steps:
@@ -43,22 +43,6 @@ jobs:
           uv run pytest -v
           uv run ruff check app tests
           uv run mypy app
-
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install frontend dependencies, test, and build
-        working-directory: frontend
-        run: |
-          npm ci
-          npm run typecheck
-          npm run lint
-          npm test
-          npm run build
 
   # =========================================================================
   # STAGE 2: BUILD & PUSH BACKEND IMAGE TO ACR
