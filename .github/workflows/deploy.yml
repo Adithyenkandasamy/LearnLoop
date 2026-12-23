@@ -1,0 +1,229 @@
+name: Test, Build, and Deploy LearnLoop Backend to Azure
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  REMOTE_APP_DIR: /opt/learnloop
+
+jobs:
+  # =========================================================================
+  # STAGE 1: TEST BACKEND & FRONTEND
+  # =========================================================================
+  test:
+    name: Test Backend & Frontend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --frozen
+
+      - name: Run backend tests, lint, and typecheck
+        working-directory: backend
+        run: |
+          uv run pytest -v
+          uv run ruff check app tests
+          uv run mypy app
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies, test, and build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm test
+          npm run build
+
+  # =========================================================================
+  # STAGE 2: BUILD & PUSH BACKEND IMAGE TO ACR
+  # =========================================================================
+  build-and-push:
+    name: Build & Push Backend Image to ACR
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to Azure Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.ACR_LOGIN_SERVER }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: Build and push backend image
+        env:
+          ACR_LOGIN_SERVER: ${{ secrets.ACR_LOGIN_SERVER }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build \
+            -t "${ACR_LOGIN_SERVER}/learnloop-backend:${IMAGE_TAG}" \
+            backend
+          docker push "${ACR_LOGIN_SERVER}/learnloop-backend:${IMAGE_TAG}"
+
+  # =========================================================================
+  # STAGE 3: DEPLOY BACKEND TO AZURE VM VIA SSH
+  # =========================================================================
+  deploy:
+    name: Deploy Backend to Azure VM
+    needs: build-and-push
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure SSH key
+        env:
+          SSH_KEY: ${{ secrets.AZURE_VM_SSH_KEY }}
+          VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts
+
+      - name: Prepare remote directory and upload deployment files
+        env:
+          VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          VM_USER: ${{ secrets.AZURE_VM_USERNAME }}
+        run: |
+          ssh -i ~/.ssh/id_deploy "${VM_USER}@${VM_HOST}" \
+            "sudo mkdir -p ${REMOTE_APP_DIR}/nginx && sudo chown -R ${VM_USER}:${VM_USER} ${REMOTE_APP_DIR}"
+          scp -i ~/.ssh/id_deploy \
+            docker-compose.yml \
+            "${VM_USER}@${VM_HOST}:${REMOTE_APP_DIR}/docker-compose.yml"
+          scp -i ~/.ssh/id_deploy \
+            nginx/nginx.conf \
+            "${VM_USER}@${VM_HOST}:${REMOTE_APP_DIR}/nginx/nginx.conf"
+
+      - name: Generate production .env securely on Azure VM
+        env:
+          VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          VM_USER: ${{ secrets.AZURE_VM_USERNAME }}
+          ACR_LOGIN_SERVER: ${{ secrets.ACR_LOGIN_SERVER }}
+          IMAGE_TAG: ${{ github.sha }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REDIS_URL: ${{ secrets.REDIS_URL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          FRONTEND_ORIGIN: ${{ secrets.FRONTEND_ORIGIN }}
+          BACKEND_ORIGIN: ${{ secrets.BACKEND_ORIGIN }}
+          LLM_PROVIDER: ${{ secrets.LLM_PROVIDER }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: |
+          ssh -i ~/.ssh/id_deploy "${VM_USER}@${VM_HOST}" "bash -s" <<EOF
+          set -euo pipefail
+          umask 077
+          cat > "${REMOTE_APP_DIR}/.env" <<ENVEOF
+          APP_NAME=Kramet Learn
+          ENVIRONMENT=production
+          DEBUG=false
+          LOG_LEVEL=INFO
+          FRONTEND_ORIGIN=${FRONTEND_ORIGIN}
+          BACKEND_ORIGIN=${BACKEND_ORIGIN}
+          DATABASE_URL=${DATABASE_URL}
+          REDIS_URL=${REDIS_URL}
+          JWT_SECRET=${JWT_SECRET}
+          COOKIE_SECURE=true
+          COOKIE_SAMESITE=lax
+          LLM_PROVIDER=${LLM_PROVIDER:-gemini}
+          GEMINI_API_KEY=${GEMINI_API_KEY}
+          ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+          YOUTUBE_API_KEY=${YOUTUBE_API_KEY}
+          ENABLE_UNOFFICIAL_TRANSCRIPTS=false
+          ACR_LOGIN_SERVER=${ACR_LOGIN_SERVER}
+          IMAGE_TAG=${IMAGE_TAG}
+          ENVEOF
+          chmod 600 "${REMOTE_APP_DIR}/.env"
+          EOF
+
+      - name: Pull image, run migrations, restart stack, and verify health
+        env:
+          VM_HOST: ${{ secrets.AZURE_VM_HOST }}
+          VM_USER: ${{ secrets.AZURE_VM_USERNAME }}
+          ACR_LOGIN_SERVER: ${{ secrets.ACR_LOGIN_SERVER }}
+          ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
+          ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
+        run: |
+          ACR_NAME="${ACR_LOGIN_SERVER%%.*}"
+          ssh -i ~/.ssh/id_deploy "${VM_USER}@${VM_HOST}" "bash -s" <<EOF
+          set -euo pipefail
+          cd "${REMOTE_APP_DIR}"
+
+          if ! command -v docker >/dev/null 2>&1; then
+            echo "Docker not found on VM. Installing Docker Engine and Compose plugin..."
+            sudo apt-get update -y
+            sudo apt-get install -y ca-certificates curl
+            sudo install -m 0755 -d /etc/apt/keyrings
+            sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+            sudo chmod a+r /etc/apt/keyrings/docker.asc
+            echo "deb [arch=\$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \$(. /etc/os-release && echo "\$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
+            sudo apt-get update -y
+            sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+            sudo usermod -aG docker "\${USER}" || true
+          fi
+
+          DOCKER="docker"
+          if ! docker info >/dev/null 2>&1; then
+            DOCKER="sudo docker"
+          fi
+
+          if command -v az >/dev/null 2>&1 && az login --identity --allow-no-subscriptions >/dev/null 2>&1; then
+            az acr login --name "${ACR_NAME}"
+          else
+            printf '%s\n' "${ACR_PASSWORD}" | \${DOCKER} login "${ACR_LOGIN_SERVER}" --username "${ACR_USERNAME}" --password-stdin
+          fi
+
+          \${DOCKER} compose -f docker-compose.yml pull backend
+          \${DOCKER} compose -f docker-compose.yml run --rm --no-deps backend alembic upgrade head
+          \${DOCKER} compose -f docker-compose.yml up -d --remove-orphans backend nginx
+
+          for i in \$(seq 1 30); do
+            if curl -fsS http://127.0.0.1/api/health >/dev/null 2>&1; then
+              echo "Application health check passed."
+              \${DOCKER} compose -f docker-compose.yml ps
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Application health check failed after deployment."
+          \${DOCKER} compose -f docker-compose.yml ps
+          exit 1
+          EOF
+
+      - name: Clean up SSH key on runner
+        if: always()
+        run: rm -f ~/.ssh/id_deploy
