@@ -11,11 +11,11 @@ export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
 
 const TONE_CLASSES: Record<ChipTone, string> = {
   neutral: 'bg-surface-2 border-border text-text-secondary',
-  accent: 'bg-accent-soft border-accent/35 text-accent',
+  accent: 'bg-accent-soft border-accent/35 text-accent-text',
   done: 'bg-success-soft border-success/35 text-success',
   success: 'bg-success-soft border-success/35 text-success',
-  warning: 'bg-warning-soft border-warning/35 text-warning',
-  highlight: 'bg-warning-soft border-warning/35 text-warning',
+  warning: 'bg-warning-soft border-warning/35 text-[var(--warning-text)]',
+  highlight: 'bg-warning-soft border-warning/35 text-[var(--warning-text)]',
   danger: 'bg-danger-soft border-danger/35 text-danger',
 };
 
@@ -64,8 +64,8 @@ export function SelectableChip({
         'inline-flex max-w-full items-center justify-center rounded-full border px-3 py-1.5 text-center text-[13px] font-medium transition-colors duration-fast ease-paper',
         mono && 'tabular-nums',
         selected
-          ? 'bg-accent-soft border-accent/60 text-accent'
-          : 'bg-surface-2 border-border text-text-secondary hover:bg-surface-3 hover:text-text',
+          ? 'bg-accent-soft border-accent/60 text-accent-text'
+          : 'bg-surface-2 border-border text-text-secondary hover:bg-surface-hover hover:text-text',
         'disabled:opacity-50 disabled:cursor-not-allowed',
         className,
       )}

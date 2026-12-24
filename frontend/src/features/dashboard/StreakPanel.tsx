@@ -117,7 +117,7 @@ export function StreakPanel({ summary }: { summary: StreakSummaryResponseDTO }) 
                   : cell.frozen
                     ? 'border-dashed border-border-strong bg-surface-2 text-text-muted'
                     : 'border-border bg-bg text-text-muted',
-                cell.is_today && 'ring-1 ring-accent',
+                cell.is_today && 'ring-2 ring-accent ring-offset-1 ring-offset-surface-1',
               )}
             >
               <span>{DAY_LABELS[idx] ?? '·'}</span>

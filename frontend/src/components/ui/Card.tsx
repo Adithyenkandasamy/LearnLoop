@@ -6,12 +6,13 @@ export type CardVariant = 'surface' | 'subtle' | 'index' | 'outline';
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   variant?: CardVariant;
   padding?: 'none' | 'sm' | 'md' | 'lg';
+  interactive?: boolean;
 }
 
 const VARIANT_CLASSES: Record<CardVariant, string> = {
-  surface: 'bg-surface-1 border border-border',
-  subtle: 'bg-surface-2 border border-border',
-  index: 'bg-surface-1 border border-border',
+  surface: 'kl-surface-card border',
+  subtle: 'bg-surface-2 border border-border shadow-[var(--inner-highlight)]',
+  index: 'kl-surface-card border',
   outline: 'bg-transparent border border-border',
 };
 
@@ -25,6 +26,7 @@ const PADDING_CLASSES: Record<NonNullable<CardProps['padding']>, string> = {
 export function Card({
   variant = 'surface',
   padding = 'md',
+  interactive = false,
   className,
   ...props
 }: CardProps) {
@@ -33,6 +35,7 @@ export function Card({
       className={cn(
         'min-w-0 max-w-full rounded-card text-text',
         VARIANT_CLASSES[variant],
+        interactive && 'kl-surface-card-interactive',
         PADDING_CLASSES[padding],
         className,
       )}

@@ -24,7 +24,7 @@ export function MobileBottomBar() {
             className={({ isActive }) =>
               cn(
                 'flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1 text-[11px] font-medium transition-colors',
-                isActive ? 'text-accent' : 'text-text-muted hover:text-text',
+                isActive ? 'text-accent-text' : 'text-text-muted hover:text-text',
               )
             }
           >

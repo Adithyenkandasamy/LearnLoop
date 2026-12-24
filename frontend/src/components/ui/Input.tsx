@@ -40,10 +40,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         )}
         <div
           className={cn(
-            'flex w-full min-w-0 items-center gap-2 h-11 px-3.5 rounded-sm bg-surface-2 border transition-colors duration-fast ease-paper',
+            'flex w-full min-w-0 items-center gap-2 h-11 px-3.5 rounded-sm bg-surface-2 border transition-[border-color,box-shadow,background-color] duration-base ease-paper',
             error
               ? 'border-danger focus-within:ring-2 focus-within:ring-danger/30'
-              : 'border-border focus-within:border-accent focus-within:ring-2 focus-within:ring-focus/35',
+              : 'border-border focus-within:border-accent focus-within:shadow-ring',
             props.disabled && 'opacity-55 cursor-not-allowed bg-surface-1',
           )}
         >

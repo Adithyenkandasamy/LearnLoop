@@ -32,7 +32,7 @@ export function BoundaryExplainer() {
 
         <div className="grid gap-5 sm:gap-6 lg:grid-cols-2 min-w-0">
           {/* Left: Arbitrary 60-minute equal splits */}
-          <div className="min-w-0 rounded-card border border-border bg-surface-1 p-5 sm:p-6 flex flex-col gap-5">
+          <div className="min-w-0 rounded-card kl-surface-card border p-5 sm:p-6 flex flex-col gap-5">
             <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
               <h3 className="font-serif text-[clamp(1.15rem,0.7vw+0.95rem,1.4rem)] font-medium text-ink min-w-0">
                 Arbitrary 60-minute cuts
@@ -83,7 +83,7 @@ export function BoundaryExplainer() {
           </div>
 
           {/* Right: Kramet Learn boundary-aware plan */}
-          <div className="min-w-0 rounded-card border border-border bg-surface-1 p-5 sm:p-6 flex flex-col gap-5">
+          <div className="min-w-0 rounded-card kl-surface-card border p-5 sm:p-6 flex flex-col gap-5">
             <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
               <h3 className="font-serif text-[clamp(1.15rem,0.7vw+0.95rem,1.4rem)] font-medium text-ink min-w-0">
                 Kramet Learn boundary-aware plan

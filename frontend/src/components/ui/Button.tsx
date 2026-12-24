@@ -14,12 +14,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary:
-    'bg-accent text-on-accent border border-transparent font-semibold hover:bg-accent-hover active:bg-accent-pressed',
+  primary: 'kl-btn-primary border border-transparent font-semibold',
   secondary:
-    'bg-surface-2 text-text border border-border font-medium hover:bg-surface-3 hover:border-border-strong active:bg-surface-3',
+    'bg-surface-2 text-text border border-border font-medium hover:bg-surface-hover hover:border-border-strong active:bg-surface-hover active:scale-[0.98]',
   ghost:
-    'bg-transparent text-text-secondary border border-transparent font-medium hover:bg-surface-2 hover:text-text active:bg-surface-3',
+    'bg-transparent text-text-secondary border border-transparent font-medium hover:bg-surface-2 hover:text-text active:bg-surface-hover',
   danger:
     'bg-danger-soft text-danger border border-danger/35 font-medium hover:bg-danger/20 hover:border-danger/55 active:bg-danger/25',
 };
@@ -56,7 +55,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={loading || undefined}
         className={cn(
           'inline-flex items-center justify-center whitespace-nowrap select-none',
-          'transition-colors duration-fast ease-paper',
+          'transition-[background-color,border-color,color,transform,box-shadow] duration-fast ease-paper',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
@@ -70,7 +70,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           leftIcon && <span className="shrink-0">{leftIcon}</span>
         )}
         {children}
-        {!loading && rightIcon && <span className="shrink-0">{rightIcon}</span>}
+        {!loading && rightIcon && (
+          <span className={cn('shrink-0', variant === 'primary' && 'kl-btn-arrow')}>
+            {rightIcon}
+          </span>
+        )}
       </button>
     );
   },

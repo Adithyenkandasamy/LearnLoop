@@ -49,7 +49,7 @@ let toastSeq = 0;
 export const useUiStore = create<UiState>()(
   persist(
     (set, get) => ({
-      theme: 'dark',
+      theme: 'system',
       navSidebarCollapsed: false,
       lessonSidebarCollapsed: false,
       seekRequest: null,

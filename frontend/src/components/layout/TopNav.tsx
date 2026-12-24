@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { LogOut, Plus, Settings } from 'lucide-react';
 import { BrandLogo, Button, ThemeToggle } from '@/components/ui';
+import { useScrolled } from '@/hooks/useScrolled';
 import { useCurrentUser, useLogout } from '@/hooks';
 import { cn } from '@/lib/cn';
 
@@ -14,6 +15,7 @@ export function TopNav() {
   const { data: user } = useCurrentUser();
   const logout = useLogout();
   const navigate = useNavigate();
+  const scrolled = useScrolled(8);
 
   const handleLogout = async () => {
     await logout.mutateAsync();
@@ -21,7 +23,12 @@ export function TopNav() {
   };
 
   return (
-    <header className="sticky top-0 z-30 w-full h-[72px] border-b border-border bg-bg">
+    <header
+      className={cn(
+        'sticky top-0 z-30 w-full h-[72px] border-b transition-[background-color,border-color,backdrop-filter] duration-base ease-paper',
+        scrolled ? 'kl-nav-scrolled' : 'border-border bg-bg',
+      )}
+    >
       <div className="mx-auto flex h-full w-full max-w-shell 2xl:max-w-shell-wide items-center justify-between gap-3 sm:gap-5 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-4 md:gap-6 lg:gap-8 min-w-0">
           <Link

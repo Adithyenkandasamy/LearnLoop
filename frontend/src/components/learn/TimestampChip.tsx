@@ -36,8 +36,8 @@ export function TimestampChip({
         'inline-flex shrink-0 items-center whitespace-nowrap rounded-sm border px-2 py-0.5 text-[12px] font-medium leading-4 tabular-nums',
         'transition-colors duration-fast ease-paper',
         active
-          ? 'bg-accent-soft border-accent/50 text-accent'
-          : 'bg-surface-2 border-border text-text-secondary hover:border-border-strong hover:text-text hover:bg-surface-3',
+          ? 'bg-accent-soft border-accent/45 text-accent-text'
+          : 'bg-surface-2 border-border text-text-secondary hover:border-border-strong hover:text-text hover:bg-surface-hover',
         !interactive && 'cursor-default',
         'disabled:opacity-50 disabled:cursor-not-allowed',
         className,

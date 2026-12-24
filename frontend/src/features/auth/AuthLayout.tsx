@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BrandLogo, Card, ThemeToggle } from '@/components/ui';
+import { useScrolled } from '@/hooks/useScrolled';
+import { cn } from '@/lib/cn';
 
 export function AuthLayout({
   title,
@@ -13,9 +15,16 @@ export function AuthLayout({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const scrolled = useScrolled(8);
+
   return (
     <div className="min-h-[100dvh] bg-bg text-text flex flex-col overflow-x-clip">
-      <header className="sticky top-0 z-30 h-[72px] border-b border-border bg-bg shrink-0">
+      <header
+        className={cn(
+          'sticky top-0 z-30 h-[72px] border-b shrink-0 transition-[background-color,border-color,backdrop-filter] duration-base ease-paper',
+          scrolled ? 'kl-nav-scrolled' : 'border-border bg-bg',
+        )}
+      >
         <div className="mx-auto flex h-full w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 items-center justify-between gap-3">
           <Link
             to="/"

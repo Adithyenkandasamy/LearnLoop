@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -8,8 +8,8 @@
       name="description"
       content="Split long YouTube lectures and playlists into realistic topic-aligned daily lessons, timestamped notes, grounded quizzes, and honest streaks."
     />
-    <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#F5F2EA" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0F0D0B" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F6F3EC" media="(prefers-color-scheme: light)" />
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -22,14 +22,15 @@
       (function () {
         try {
           var raw = localStorage.getItem('learnloop-ui');
-          var theme = raw ? JSON.parse(raw).state?.theme : 'dark';
+          var theme = raw ? JSON.parse(raw).state?.theme : 'system';
           var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var isLight = theme === 'light' || (theme === 'system' && !prefersDark);
+          var isLight = theme === 'light' || ((!theme || theme === 'system') && !prefersDark);
           document.documentElement.classList.toggle('light', isLight);
           document.documentElement.classList.toggle('dark', !isLight);
         } catch (_e) {
-          document.documentElement.classList.add('dark');
-          document.documentElement.classList.remove('light');
+          var fallbackDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.classList.toggle('dark', fallbackDark);
+          document.documentElement.classList.toggle('light', !fallbackDark);
         }
       })();
     </script>

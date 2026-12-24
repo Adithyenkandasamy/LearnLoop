@@ -141,7 +141,8 @@ export function DashboardPage() {
                         <Card
                           variant="surface"
                           padding="none"
-                          className="h-full overflow-hidden flex flex-col transition-colors duration-fast hover:border-border-strong"
+                          interactive
+                          className="h-full overflow-hidden flex flex-col"
                         >
                           {course.thumbnail_url ? (
                             <div className="aspect-video w-full overflow-hidden border-b border-border bg-surface-2">
@@ -185,7 +186,7 @@ export function DashboardPage() {
                               <span className="text-[12px] text-text-muted tabular-nums">
                                 {course.daily_target_minutes}m/day target
                               </span>
-                              <span className="inline-flex items-center gap-1 font-medium text-text-secondary group-hover:text-accent transition-colors shrink-0">
+                              <span className="inline-flex items-center gap-1 font-medium text-text-secondary group-hover:text-accent-text transition-colors shrink-0">
                                 Open <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                               </span>
                             </div>

@@ -49,7 +49,7 @@ export function PreviewStrip() {
 
         <Tabs items={PREVIEW_TABS} value={activeTab} onValueChange={setActiveTab} ariaLabel="Product preview views" />
 
-        <div className="rounded-card border border-border bg-surface-1 p-5 sm:p-7 min-w-0 overflow-x-clip">
+        <div className="rounded-card kl-surface-card border p-5 sm:p-7 min-w-0 overflow-x-clip">
           {activeTab === 'breakdown' && (
             <div className="flex flex-col gap-5 min-w-0">
               <div className="flex flex-wrap items-baseline justify-between gap-2 min-w-0">
@@ -71,7 +71,7 @@ export function PreviewStrip() {
               {selectedSegment && (
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border min-w-0">
                   <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-accent tabular-nums shrink-0">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-accent-text tabular-nums shrink-0">
                       DAY {String(selectedSegment.dayNumber).padStart(2, '0')}
                     </span>
                     <span className="text-[15px] font-medium text-text break-words">{selectedSegment.title}</span>

@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import { BrandLogo, Button, ThemeToggle } from '@/components/ui';
+import { useScrolled } from '@/hooks/useScrolled';
+import { cn } from '@/lib/cn';
 import { BoundaryExplainer } from '@/features/landing/BoundaryExplainer';
 import { FeaturesList } from '@/features/landing/FeaturesList';
 import { HeroSection } from '@/features/landing/HeroSection';
@@ -8,9 +10,16 @@ import { LandingFooter } from '@/features/landing/LandingFooter';
 import { PreviewStrip } from '@/features/landing/PreviewStrip';
 
 export function LandingPage() {
+  const scrolled = useScrolled(8);
+
   return (
     <div className="min-h-[100dvh] bg-bg text-text flex flex-col overflow-x-clip">
-      <header className="sticky top-0 z-30 h-[72px] border-b border-border bg-bg">
+      <header
+        className={cn(
+          'sticky top-0 z-30 h-[72px] border-b transition-[background-color,border-color,backdrop-filter] duration-base ease-paper',
+          scrolled ? 'kl-nav-scrolled' : 'border-border bg-bg',
+        )}
+      >
         <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6 lg:px-8 xl:px-12 h-full flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-4 lg:gap-10 min-w-0">
             <Link

@@ -81,7 +81,7 @@ const FEATURES: FeatureEntry[] = [
     description:
       'Short multiple-choice checks verify every question against the transcript quote and jump straight back to the explanation when you miss one.',
     artifact: (
-      <div className="rounded-md border border-border bg-surface p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
+      <div className="rounded-card kl-surface-card border p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
         <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-2">
           <p className="text-[14px] font-medium leading-snug text-ink min-w-0">{SAMPLE_QUIZ.prompt}</p>
           <TimestampChip seconds={SAMPLE_QUIZ.evidenceSeconds} className="shrink-0" />
@@ -110,7 +110,7 @@ const FEATURES: FeatureEntry[] = [
     description:
       'Timezone-aware streaks count unique minutes watched each local day—not rewatches—with one automatic freeze per rolling seven days so life does not wipe your rhythm.',
     artifact: (
-      <div className="rounded-md border border-border bg-surface p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
+      <div className="rounded-card kl-surface-card border p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-mono text-[13px] font-semibold text-ink tabular-nums">
             <FlameIcon size={18} />
@@ -128,7 +128,7 @@ const FEATURES: FeatureEntry[] = [
     description:
       'Watch coverage is merged from deduplicated playback intervals and capped honestly at 2x speed. A lesson completes at 90% unique coverage, closing the loop ring at 100%.',
     artifact: (
-      <div className="rounded-md border border-border bg-surface p-4 sm:p-5 flex items-center justify-between gap-3 sm:gap-4 min-w-0">
+      <div className="rounded-card kl-surface-card border p-4 sm:p-5 flex items-center justify-between gap-3 sm:gap-4 min-w-0">
         <div className="min-w-0">
           <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
             Course completion

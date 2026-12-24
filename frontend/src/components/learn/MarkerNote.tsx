@@ -24,7 +24,7 @@ export function MarkerNote({
   return (
     <article
       className={cn(
-        'min-w-0 max-w-full rounded-card border border-border bg-surface-1 px-4 py-3.5 text-[15px] leading-[1.65] text-text-secondary',
+        'min-w-0 max-w-full rounded-card kl-surface-card border px-4 py-3.5 text-[15px] leading-[1.65] text-text-secondary',
         className,
       )}
     >

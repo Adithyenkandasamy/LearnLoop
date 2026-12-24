@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Link2 } from 'lucide-react';
 import { DayCard, LectureTape, LoopProgressRing, StreakHeatmap } from '@/components/learn';
@@ -41,12 +41,23 @@ export function HeroSection() {
   }
 
   return (
-    <section className="relative overflow-x-clip border-b border-border bg-bg">
+    <section className="relative overflow-x-clip border-b border-border bg-bg isolate">
+      {/* Subtle ambient dot grid fading softly at the edges */}
+      <div className="kl-hero-dots pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
+      {/* Soft warm glow behind the preview card */}
+      <div
+        className="kl-hero-glow pointer-events-none absolute -right-32 top-0 -z-10 h-[640px] w-[640px] rounded-full opacity-90"
+        aria-hidden="true"
+      />
+
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 xl:px-12 py-[clamp(2.5rem,6vh,5rem)]">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-16">
           {/* Left editorial column */}
           <div className="min-w-0 lg:col-span-6 flex flex-col gap-6">
-            <h1 className="font-serif text-[clamp(2.5rem,4.5vw,4.5rem)] font-normal leading-[1.03] tracking-[-0.025em] text-text">
+            <h1
+              className="kl-reveal font-serif text-[clamp(2.5rem,4.5vw,4.5rem)] font-normal leading-[1.03] tracking-[-0.025em] text-text"
+              style={{ '--kl-delay': '0ms' } as CSSProperties}
+            >
               Turn any YouTube lecture into a learning journey you{' '}
               <span className="relative inline-block whitespace-nowrap italic font-normal">
                 actually finish
@@ -59,8 +70,9 @@ export function HeroSection() {
                   preserveAspectRatio="none"
                 >
                   <path
+                    className="kl-underline-path"
                     d="M2 10C62 4.5 154 3.2 258 8.2"
-                    stroke="var(--color-accent)"
+                    stroke="var(--accent)"
                     strokeWidth="2.4"
                     strokeLinecap="round"
                   />
@@ -69,12 +81,20 @@ export function HeroSection() {
               .
             </h1>
 
-            <p className="max-w-[58ch] text-[clamp(0.975rem,0.25vw+0.92rem,1.0625rem)] leading-[1.65] text-text-secondary">
+            <p
+              className="kl-reveal max-w-[58ch] text-[clamp(0.975rem,0.25vw+0.92rem,1.0625rem)] leading-[1.65] text-text-secondary"
+              style={{ '--kl-delay': '80ms' } as CSSProperties}
+            >
               Paste a YouTube video, choose your daily study time, and let AI transform hours of
               content into structured lessons.
             </p>
 
-            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3 pt-1 max-w-[58ch]">
+            <form
+              onSubmit={handleSubmit}
+              noValidate
+              className="kl-reveal flex flex-col gap-3 pt-1 max-w-[58ch]"
+              style={{ '--kl-delay': '160ms' } as CSSProperties}
+            >
               <div className="flex flex-col sm:flex-row sm:items-start gap-2.5">
                 <Input
                   type="url"
@@ -100,11 +120,14 @@ export function HeroSection() {
                 </Button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-0.5">
+              <div
+                className="kl-reveal flex flex-wrap items-center gap-x-5 gap-y-2 pt-0.5"
+                style={{ '--kl-delay': '240ms' } as CSSProperties}
+              >
                 <button
                   type="button"
                   onClick={handleExploreClick}
-                  className="inline-flex items-center gap-1.5 text-[14px] font-medium text-text-muted hover:text-text transition-colors duration-fast"
+                  className="inline-flex items-center gap-1.5 rounded-sm text-[14px] font-medium text-text-muted hover:text-text transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
                   Explore how it works
                 </button>
@@ -116,8 +139,11 @@ export function HeroSection() {
           </div>
 
           {/* Right cohesive sample-course preview */}
-          <div className="min-w-0 lg:col-span-6">
-            <div className="rounded-card border border-border bg-surface-1 divide-y divide-border overflow-hidden min-w-0">
+          <div
+            className="kl-reveal min-w-0 lg:col-span-6"
+            style={{ '--kl-delay': '200ms' } as CSSProperties}
+          >
+            <div className="rounded-card kl-surface-card border divide-y divide-border overflow-hidden min-w-0">
               <div className="p-5 flex items-center justify-between gap-4 min-w-0">
                 <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -134,8 +160,8 @@ export function HeroSection() {
                 </div>
                 <LoopProgressRing
                   progress={SAMPLE_COURSE_META.completedLessons / SAMPLE_COURSE_META.totalLessons}
-                  size={48}
-                  strokeWidth={4}
+                  size={52}
+                  strokeWidth={4.5}
                   showValue
                   label="Sample course completion"
                 />
@@ -148,7 +174,7 @@ export function HeroSection() {
                   activeSegmentId={selectedSegId}
                   onSegmentClick={(seg) => setSelectedSegId(seg.id)}
                   showDayLegend
-                  heightClass="h-8"
+                  heightClass="h-9"
                 />
               </div>
 
@@ -162,7 +188,6 @@ export function HeroSection() {
                       targetDurationSeconds={todayDay.targetDurationSeconds}
                       itemCount={todayDay.itemCount}
                       isToday
-                      className="border-accent/40 bg-accent-soft/45"
                     />
                   </div>
                 )}
@@ -172,7 +197,7 @@ export function HeroSection() {
                     <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-muted">
                       Streak
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-text tabular-nums">
+                    <span className="inline-flex items-center gap-1 text-[14px] font-semibold text-text tabular-nums">
                       <FlameIcon size={16} />
                       {SAMPLE_COURSE_META.currentStreak}d
                     </span>
