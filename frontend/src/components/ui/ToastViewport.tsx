@@ -3,18 +3,18 @@ import { cn } from '@/lib/cn';
 import { useUiStore, type ToastTone } from '@/stores/uiStore';
 
 const TONE_STYLES: Record<ToastTone, string> = {
-  info: 'border-border bg-surface text-ink',
-  success: 'border-done/60 bg-surface text-ink',
-  warning: 'border-highlight bg-surface text-ink',
-  danger: 'border-danger/60 bg-surface text-ink',
+  info: 'border-border-strong bg-surface-1 text-text',
+  success: 'border-success/40 bg-surface-1 text-text',
+  warning: 'border-warning/40 bg-surface-1 text-text',
+  danger: 'border-danger/40 bg-surface-1 text-text',
 };
 
 function ToastIcon({ tone }: { tone: ToastTone }) {
-  const cls = 'h-4 w-4 shrink-0 mt-0.5';
-  if (tone === 'success') return <CheckCircle2 className={cn(cls, 'text-done')} strokeWidth={1.5} />;
-  if (tone === 'warning') return <AlertTriangle className={cn(cls, 'text-ink')} strokeWidth={1.5} />;
-  if (tone === 'danger') return <XCircle className={cn(cls, 'text-danger')} strokeWidth={1.5} />;
-  return <Info className={cn(cls, 'text-ink-muted')} strokeWidth={1.5} />;
+  const cls = 'h-[18px] w-[18px] shrink-0 mt-0.5';
+  if (tone === 'success') return <CheckCircle2 className={cn(cls, 'text-success')} strokeWidth={1.75} />;
+  if (tone === 'warning') return <AlertTriangle className={cn(cls, 'text-warning')} strokeWidth={1.75} />;
+  if (tone === 'danger') return <XCircle className={cn(cls, 'text-danger')} strokeWidth={1.75} />;
+  return <Info className={cn(cls, 'text-text-muted')} strokeWidth={1.75} />;
 }
 
 export function ToastViewport() {
@@ -34,7 +34,7 @@ export function ToastViewport() {
           key={toast.id}
           role={toast.tone === 'danger' ? 'alert' : 'status'}
           className={cn(
-            'pointer-events-auto flex items-start gap-2.5 rounded-md border px-3.5 py-3 shadow-stamp-sm',
+            'pointer-events-auto flex items-start gap-2.5 rounded-card border px-4 py-3 shadow-popover',
             'transition-all duration-base ease-paper',
             TONE_STYLES[toast.tone],
           )}

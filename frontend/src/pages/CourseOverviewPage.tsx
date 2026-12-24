@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Play, Trash2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Play, Trash2 } from 'lucide-react';
 import { AppShell } from '@/components/layout';
-import { Button, Card, Chip, Dialog, Skeleton, Tabs } from '@/components/ui';
-import { LectureTape, LoopProgressRing, type LectureTapeSegment } from '@/components/learn';
+import { Button, Card, Chip, Dialog, ProgressBar, Skeleton, Tabs, type ChipTone } from '@/components/ui';
 import { JobProgressStepper } from '@/features/course-new/JobProgressStepper';
 import { TranscriptPanel } from '@/features/course-new/TranscriptPanel';
 import { TopicEditor } from '@/features/course-editor/TopicEditor';
@@ -23,6 +22,15 @@ import { formatDuration, formatTimeRange } from '@/lib/time';
 import { useUiStore } from '@/stores/uiStore';
 
 type OverviewTab = 'outline' | 'editor' | 'schedule';
+
+const STATUS_TONE: Record<string, ChipTone> = {
+  ready: 'success',
+  processing: 'accent',
+  pending: 'warning',
+  needs_transcript: 'warning',
+  failed: 'danger',
+  archived: 'neutral',
+};
 
 export function CourseOverviewPage() {
   const { courseId = '' } = useParams<{ courseId: string }>();
@@ -46,20 +54,16 @@ export function CourseOverviewPage() {
   const liveJob = useJobProgress(latestJobId);
 
   const topics = useMemo(() => course?.topics ?? [], [course?.topics]);
-  const tapeSegments = useMemo<LectureTapeSegment[]>(() => {
-    const dayByTopic = new Map<string, number>();
-    schedule?.days.forEach((d) => d.items.forEach((i) => dayByTopic.set(i.topic_id, d.day_number)));
-    return topics.map((t, idx) => ({
-      id: t.id,
-      title: t.title,
-      startSeconds: t.start_seconds,
-      endSeconds: t.end_seconds,
-      dayNumber: dayByTopic.get(t.id) ?? idx + 1,
-      isCompleted: t.is_completed,
-    }));
-  }, [topics, schedule]);
-
+  const totalLessons = useMemo(
+    () => topics.reduce((sum, t) => sum + t.lessons.length, 0),
+    [topics],
+  );
+  const completedLessons = useMemo(
+    () => topics.reduce((sum, t) => sum + t.lessons.filter((l) => l.is_completed).length, 0),
+    [topics],
+  );
   const firstLessonId = topics[0]?.lessons?.[0]?.id ?? null;
+  const completionPct = progress?.completion_pct ?? 0;
 
   const handleDelete = async () => {
     try {
@@ -74,10 +78,10 @@ export function CourseOverviewPage() {
   if (isLoading) {
     return (
       <AppShell>
-        <div className="space-y-4">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-64 w-full" />
+        <div className="space-y-5">
+          <Skeleton className="h-6 w-32" />
+          <Skeleton className="h-24 w-full rounded-card" />
+          <Skeleton className="h-72 w-full rounded-card" />
         </div>
       </AppShell>
     );
@@ -87,7 +91,7 @@ export function CourseOverviewPage() {
     return (
       <AppShell>
         <Card className="p-6 space-y-3">
-          <h1 className="font-serif text-[24px] font-medium text-ink">Course not found</h1>
+          <h1 className="font-serif text-[28px] font-medium text-text">Course not found</h1>
           <Link to="/dashboard">
             <Button variant="secondary">Back to dashboard</Button>
           </Link>
@@ -96,74 +100,77 @@ export function CourseOverviewPage() {
     );
   }
 
+  const progressLabel =
+    totalLessons > 0
+      ? `${completedLessons} of ${totalLessons} lessons completed`
+      : 'Course progress';
+
   return (
     <AppShell>
-      <div className="space-y-5 lg:space-y-6 min-w-0">
-        <div className="space-y-3 sm:space-y-4 border-b border-border pb-4 lg:pb-5 min-w-0">
+      <div className="space-y-6 min-w-0">
+        <header className="scroll-mt-[72px] space-y-5 border-b border-border pb-6 min-w-0">
           <Link
             to="/dashboard"
-            className="inline-flex items-center gap-1.5 text-[13px] text-ink-muted hover:text-ink"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-text-muted hover:text-text transition-colors"
           >
-            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} /> Back to desk
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.75} /> Back to desk
           </Link>
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 min-w-0">
-            <div className="flex items-start gap-3 sm:gap-4 min-w-0">
-              <div className="shrink-0">
-                <LoopProgressRing
-                  progress={(progress?.completion_pct ?? 0) / 100}
-                  size={60}
-                  showValue
-                  label="Course completion"
-                />
-              </div>
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Chip tone={course.status === 'ready' ? 'done' : 'accent'}>
-                    {course.status.replace(/_/g, ' ')}
-                  </Chip>
-                  <span className="font-mono text-[12px] text-ink-muted tabular-nums">
-                    {formatDuration(course.total_duration_seconds)}
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 min-w-0">
+            <div className="min-w-0 space-y-2.5 flex-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <Chip tone={STATUS_TONE[course.status] ?? 'neutral'}>
+                  {course.status.replace(/_/g, ' ')}
+                </Chip>
+                <span className="text-[13px] text-text-muted tabular-nums">
+                  {formatDuration(course.total_duration_seconds)}
+                </span>
+                {topics.length > 0 && (
+                  <span className="text-[13px] text-text-muted tabular-nums">
+                    {topics.length} {topics.length === 1 ? 'topic' : 'topics'}
                   </span>
-                </div>
-                <h1 className="font-serif text-[clamp(1.5rem,1.15rem+1.2vw,2.125rem)] font-medium leading-tight text-ink break-words">
-                  {course.title}
-                </h1>
+                )}
               </div>
+              <h1 className="font-serif text-[clamp(2rem,2.6vw,2.75rem)] font-normal leading-[1.1] tracking-[-0.02em] text-text break-words">
+                {course.title}
+              </h1>
+              {course.channel_title && (
+                <p className="text-[14px] text-text-secondary">{course.channel_title}</p>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-3 shrink-0 md:pt-1">
               {firstLessonId && (
                 <Link to={`/courses/${course.id}/lessons/${firstLessonId}`}>
-                  <Button variant="primary" leftIcon={<Play className="h-4 w-4" strokeWidth={1.5} />}>
+                  <Button
+                    variant="primary"
+                    size="md"
+                    leftIcon={<Play className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                  >
                     Start learning
                   </Button>
                 </Link>
               )}
               <Button
-                variant="ghost"
+                variant="danger"
+                size="md"
                 aria-label="Delete course"
                 onClick={() => setConfirmDelete(true)}
-                leftIcon={<Trash2 className="h-4 w-4 text-danger" strokeWidth={1.5} />}
+                leftIcon={<Trash2 className="h-[18px] w-[18px]" strokeWidth={1.75} />}
               >
                 Delete
               </Button>
             </div>
           </div>
 
-          {tapeSegments.length > 0 && (
-            <LectureTape
-              segments={tapeSegments}
-              totalDurationSeconds={course.total_duration_seconds || undefined}
-              showDayLegend={Boolean(schedule)}
-              onSegmentClick={(seg) => {
-                const t = topics.find((item) => item.id === seg.id);
-                const lessonId = t?.lessons?.[0]?.id;
-                if (lessonId) navigate(`/courses/${course.id}/lessons/${lessonId}`);
-              }}
-            />
-          )}
-        </div>
+          <ProgressBar
+            value={completionPct}
+            label={progressLabel}
+            showValue
+            size="md"
+            className="max-w-[560px]"
+          />
+        </header>
 
         {liveJob && liveJob.status !== 'completed' && (
           <JobProgressStepper
@@ -210,39 +217,69 @@ export function CourseOverviewPage() {
         />
 
         {tab === 'outline' && (
-          <div className="space-y-3">
-            {topics.length === 0 ? (
-              <Card className="p-6 text-[14px] text-ink-muted">
-                No topics yet. Attach a transcript above or add topics manually in Topic Editor.
-              </Card>
-            ) : (
-              topics.map((topic, idx) => (
-                <Card key={topic.id} className="p-4 space-y-2 min-w-0">
-                  <div className="flex items-start justify-between gap-3 min-w-0">
-                    <div className="min-w-0">
-                      <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted tabular-nums break-words">
-                        Topic {String(idx + 1).padStart(2, '0')} · {formatTimeRange(topic.start_seconds, topic.end_seconds)}
+          topics.length === 0 ? (
+            <Card className="p-6 text-[15px] text-text-muted">
+              No topics yet. Attach a transcript above or add topics manually in Topic Editor.
+            </Card>
+          ) : (
+            <Card variant="surface" padding="none" className="divide-y divide-border overflow-hidden">
+              {topics.map((topic, idx) => (
+                <div
+                  key={topic.id}
+                  className="p-5 space-y-3 transition-colors duration-fast hover:bg-surface-2/50 min-w-0"
+                >
+                  <div className="flex items-start justify-between gap-4 min-w-0">
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-muted tabular-nums">
+                        TOPIC {String(idx + 1).padStart(2, '0')}
+                        <span className="mx-1.5 text-border-strong">·</span>
+                        <span className="font-normal normal-case tracking-normal">
+                          {formatTimeRange(topic.start_seconds, topic.end_seconds)}
+                        </span>
                       </p>
-                      <h3 className="font-serif text-[19px] font-medium text-ink break-words">{topic.title}</h3>
-                      {topic.summary && <p className="text-[14px] text-ink-muted mt-1 break-words">{topic.summary}</p>}
+                      <h3 className="font-sans text-[17px] font-semibold leading-snug text-text break-words">
+                        {topic.title}
+                      </h3>
+                      {topic.summary && (
+                        <p className="text-[14px] leading-relaxed text-text-secondary max-w-[75ch] break-words">
+                          {topic.summary}
+                        </p>
+                      )}
                     </div>
-                    {topic.is_completed && <Chip tone="done" className="shrink-0">Done</Chip>}
+                    {topic.is_completed && (
+                      <Chip
+                        tone="success"
+                        icon={<CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} />}
+                        className="shrink-0"
+                      >
+                        Done
+                      </Chip>
+                    )}
                   </div>
+
                   {topic.lessons.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-dashed border-border">
+                    <div className="flex flex-wrap gap-2 pt-1">
                       {topic.lessons.map((lesson) => (
                         <Link key={lesson.id} to={`/courses/${course.id}/lessons/${lesson.id}`}>
-                          <Button size="sm" variant="secondary">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            leftIcon={
+                              lesson.is_completed ? (
+                                <CheckCircle2 className="h-3.5 w-3.5 text-success" strokeWidth={1.75} />
+                              ) : undefined
+                            }
+                          >
                             {lesson.part_label ?? lesson.title}
                           </Button>
                         </Link>
                       ))}
                     </div>
                   )}
-                </Card>
-              ))
-            )}
-          </div>
+                </div>
+              ))}
+            </Card>
+          )
         )}
 
         {tab === 'editor' && <TopicEditor courseId={course.id} topics={topics} />}
@@ -271,7 +308,9 @@ export function CourseOverviewPage() {
           </>
         }
       >
-        <p className="text-[14px] text-ink-muted">Course: <strong className="text-ink">{course.title}</strong></p>
+        <p className="text-[14px] text-text-secondary">
+          Course: <strong className="text-text">{course.title}</strong>
+        </p>
       </Dialog>
     </AppShell>
   );

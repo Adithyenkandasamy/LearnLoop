@@ -30,11 +30,9 @@ export function QuizPanel({
 
   if (error || !quiz) {
     return (
-      <Card variant="subtle" className="min-w-0 p-4 text-[13px] text-ink-muted break-words [overflow-wrap:anywhere]">
+      <Card variant="subtle" className="min-w-0 p-4 text-[14px] text-text-muted break-words [overflow-wrap:anywhere]">
         No quiz has been generated for this lesson yet. Quizzes are created automatically when the
-        AI curriculum pipeline runs with your configured LLM provider key (
-        <code className="font-mono break-all">GEMINI_API_KEY</code> or{' '}
-        <code className="font-mono break-all">ANTHROPIC_API_KEY</code>).
+        AI curriculum pipeline runs with your configured LLM provider key.
       </Card>
     );
   }
@@ -71,7 +69,7 @@ export function QuizPanel({
         <Card
           className={cn(
             'min-w-0 p-3.5 space-y-1 break-words',
-            result.passed ? 'border-done bg-[var(--done-wash)]' : 'border-danger/50 bg-danger/10',
+            result.passed ? 'border-success/35 bg-success-soft' : 'border-danger/35 bg-danger-soft',
           )}
         >
           <p className="font-serif text-[18px] font-medium text-ink tabular-nums">
@@ -106,10 +104,10 @@ export function QuizPanel({
                       disabled={Boolean(result)}
                       onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: option }))}
                       className={cn(
-                        'w-full min-w-0 rounded-sm border px-3 py-2 text-left text-[13px] whitespace-normal break-words [overflow-wrap:anywhere] transition-colors',
+                        'w-full min-w-0 rounded-sm border px-3.5 py-2.5 text-left text-[13.5px] whitespace-normal break-words [overflow-wrap:anywhere] transition-colors',
                         selected
-                          ? 'border-ink bg-surface-2 text-ink font-medium'
-                          : 'border-border bg-bg text-ink-muted hover:text-ink hover:border-ink/40',
+                          ? 'border-accent/55 bg-accent-soft text-text font-medium'
+                          : 'border-border bg-bg text-text-secondary hover:text-text hover:border-border-strong',
                         result && 'cursor-default',
                       )}
                     >

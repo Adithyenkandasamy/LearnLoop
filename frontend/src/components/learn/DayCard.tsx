@@ -57,11 +57,11 @@ export function DayCard({
       type={onClick ? 'button' : undefined}
       onClick={onClick}
       className={cn(
-        'w-full min-w-0 max-w-full text-left rounded-md bg-surface border border-border index-card-top p-4 flex flex-col gap-3',
-        isToday && 'border-ink ring-1 ring-ink/15',
-        isCompleted && 'border-done/45',
+        'w-full min-w-0 max-w-full text-left rounded-card bg-surface-1 border border-border p-4 flex flex-col gap-3',
+        isToday && 'border-accent/45 bg-accent-soft/45',
+        isCompleted && 'border-success/35',
         onClick &&
-          'transition-colors duration-fast ease-paper hover:bg-surface-2/60 cursor-pointer',
+          'transition-colors duration-fast ease-paper hover:bg-surface-2 cursor-pointer',
         className,
       )}
     >
@@ -69,14 +69,14 @@ export function DayCard({
         <div className="flex items-center gap-2 flex-wrap min-w-0">
           <span
             className={cn(
-              'font-mono text-[11px] font-semibold tracking-[0.08em] uppercase tabular-nums',
-              isToday ? 'text-accent-text' : isCompleted ? 'text-done' : 'text-ink-muted',
+              'text-[11px] font-semibold tracking-[0.06em] uppercase tabular-nums',
+              isToday ? 'text-accent' : isCompleted ? 'text-success' : 'text-text-muted',
             )}
           >
             DAY {paddedDay}
           </span>
           {isToday && (
-            <span className="rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-accent-text">
+            <span className="rounded-full bg-accent-soft border border-accent/30 px-2 py-0.5 text-[11px] font-medium text-accent">
               Today
             </span>
           )}
@@ -103,11 +103,11 @@ export function DayCard({
       </div>
 
       <div className="min-w-0">
-        <h3 className="font-serif text-[clamp(1.05rem,1rem+0.25vw,1.125rem)] font-medium leading-snug text-ink break-words">
+        <h3 className="font-sans text-[15px] font-semibold leading-snug text-text break-words">
           {title}
         </h3>
         {typeof itemCount === 'number' && (
-          <p className="mt-0.5 font-mono text-[12px] text-ink-muted tabular-nums">
+          <p className="mt-0.5 text-[12px] text-text-muted tabular-nums">
             {itemCount} {itemCount === 1 ? 'lesson' : 'lessons'}
           </p>
         )}
@@ -116,13 +116,13 @@ export function DayCard({
       {children}
 
       {computedOverflowNote && (
-        <div className="flex items-start gap-2 rounded-sm bg-surface-2 border border-border px-2.5 py-2 text-[12px] leading-snug text-ink-muted">
-          <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-ink-muted" strokeWidth={1.5} />
+        <p className="flex items-start gap-1.5 text-[12px] leading-snug text-text-muted">
+          <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-text-muted" strokeWidth={1.75} />
           <span>{computedOverflowNote}</span>
-        </div>
+        </p>
       )}
 
-      {footer && <div className="pt-2 border-t border-dashed border-border">{footer}</div>}
+      {footer && <div className="pt-2.5 border-t border-border">{footer}</div>}
     </Tag>
   );
 }

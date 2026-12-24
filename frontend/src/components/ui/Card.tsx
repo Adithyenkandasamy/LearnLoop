@@ -9,17 +9,17 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const VARIANT_CLASSES: Record<CardVariant, string> = {
-  surface: 'bg-surface border border-border',
+  surface: 'bg-surface-1 border border-border',
   subtle: 'bg-surface-2 border border-border',
-  index: 'bg-surface border border-border border-t-dashed',
+  index: 'bg-surface-1 border border-border',
   outline: 'bg-transparent border border-border',
 };
 
 const PADDING_CLASSES: Record<NonNullable<CardProps['padding']>, string> = {
   none: 'p-0',
-  sm: 'p-3',
-  md: 'p-4 sm:p-5',
-  lg: 'p-4 sm:p-6',
+  sm: 'p-3.5',
+  md: 'p-5',
+  lg: 'p-6',
 };
 
 export function Card({
@@ -31,9 +31,8 @@ export function Card({
   return (
     <div
       className={cn(
-        'min-w-0 max-w-full rounded-md text-ink',
+        'min-w-0 max-w-full rounded-card text-text',
         VARIANT_CLASSES[variant],
-        variant === 'index' && 'index-card-top',
         PADDING_CLASSES[padding],
         className,
       )}

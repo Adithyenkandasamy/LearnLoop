@@ -9,7 +9,7 @@ import {
 
 export function BoundaryExplainer() {
   return (
-    <section className="border-b border-border bg-surface py-[clamp(3rem,6vw,6rem)]">
+    <section className="border-b border-border bg-bg-subtle py-[clamp(3rem,6vw,5rem)]">
       <div className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-12 flex flex-col gap-8 sm:gap-10">
         <div className="max-w-[65ch]">
           <div className="flex flex-wrap items-center gap-2 mb-2.5">
@@ -32,7 +32,7 @@ export function BoundaryExplainer() {
 
         <div className="grid gap-5 sm:gap-6 lg:grid-cols-2 min-w-0">
           {/* Left: Arbitrary 60-minute equal splits */}
-          <div className="min-w-0 rounded-md border border-dashed border-danger/55 bg-bg p-4 sm:p-6 flex flex-col gap-5">
+          <div className="min-w-0 rounded-card border border-border bg-surface-1 p-5 sm:p-6 flex flex-col gap-5">
             <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
               <h3 className="font-serif text-[clamp(1.15rem,0.7vw+0.95rem,1.4rem)] font-medium text-ink min-w-0">
                 Arbitrary 60-minute cuts
@@ -83,7 +83,7 @@ export function BoundaryExplainer() {
           </div>
 
           {/* Right: Kramet Learn boundary-aware plan */}
-          <div className="min-w-0 rounded-md border border-ink/30 bg-bg p-4 sm:p-6 flex flex-col gap-5">
+          <div className="min-w-0 rounded-card border border-border bg-surface-1 p-5 sm:p-6 flex flex-col gap-5">
             <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
               <h3 className="font-serif text-[clamp(1.15rem,0.7vw+0.95rem,1.4rem)] font-medium text-ink min-w-0">
                 Kramet Learn boundary-aware plan

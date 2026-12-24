@@ -39,8 +39,9 @@ interface UiState {
 export function applyThemeToDocument(theme: ThemeMode): void {
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const isDark = theme === 'dark' || (theme === 'system' && prefersDark);
-  document.documentElement.classList.toggle('dark', isDark);
+  const isLight = theme === 'light' || (theme === 'system' && !prefersDark);
+  document.documentElement.classList.toggle('light', isLight);
+  document.documentElement.classList.toggle('dark', !isLight);
 }
 
 let toastSeq = 0;
@@ -48,7 +49,7 @@ let toastSeq = 0;
 export const useUiStore = create<UiState>()(
   persist(
     (set, get) => ({
-      theme: 'system',
+      theme: 'dark',
       navSidebarCollapsed: false,
       lessonSidebarCollapsed: false,
       seekRequest: null,

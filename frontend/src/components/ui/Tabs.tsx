@@ -14,6 +14,8 @@ export interface TabsProps<T extends string> {
   value: T;
   onValueChange: (value: T) => void;
   variant?: 'underline' | 'pill';
+  /** Fit all tabs cleanly on one row without horizontal scrollbars. */
+  fit?: boolean;
   ariaLabel?: string;
   className?: string;
 }
@@ -23,6 +25,7 @@ export function Tabs<T extends string>({
   value,
   onValueChange,
   variant = 'underline',
+  fit = false,
   ariaLabel = 'Tabs',
   className,
 }: TabsProps<T>) {
@@ -31,8 +34,11 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        'flex max-w-full min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain',
-        variant === 'underline' ? 'w-full border-b border-border' : 'rounded-sm bg-surface-2 p-1 border border-border',
+        'flex max-w-full min-w-0 items-center',
+        fit ? 'w-full justify-between gap-0.5 overflow-hidden' : 'gap-1 overflow-x-auto scrollbar-none overscroll-x-contain',
+        variant === 'underline'
+          ? 'w-full border-b border-border'
+          : 'rounded-sm bg-surface-2 p-1 border border-border',
         className,
       )}
     >
@@ -47,20 +53,23 @@ export function Tabs<T extends string>({
             disabled={item.disabled}
             onClick={() => onValueChange(item.value)}
             className={cn(
-              'shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap text-[14px] font-medium transition-colors duration-fast ease-paper',
+              'inline-flex items-center justify-center whitespace-nowrap transition-colors duration-fast ease-paper',
+              fit
+                ? 'px-1.5 py-2.5 text-[12.5px] font-medium gap-1 shrink-0'
+                : 'shrink-0 px-3 py-2.5 text-[14px] font-medium gap-1.5',
               'disabled:opacity-45 disabled:cursor-not-allowed',
               variant === 'underline'
                 ? cn(
-                    'relative px-3 py-2.5 -mb-px border-b-2',
+                    'relative -mb-px border-b-2',
                     active
-                      ? 'border-accent text-ink'
-                      : 'border-transparent text-ink-muted hover:text-ink',
+                      ? 'border-accent text-text'
+                      : 'border-transparent text-text-muted hover:text-text',
                   )
                 : cn(
-                    'px-3 py-1.5 rounded-sm',
+                    'rounded-sm py-1.5',
                     active
-                      ? 'bg-surface text-ink border border-border'
-                      : 'border border-transparent text-ink-muted hover:text-ink',
+                      ? 'bg-surface-1 text-text border border-border'
+                      : 'border border-transparent text-text-muted hover:text-text',
                   ),
             )}
           >
@@ -69,8 +78,8 @@ export function Tabs<T extends string>({
             {typeof item.count === 'number' && (
               <span
                 className={cn(
-                  'font-mono text-[11px] tabular-nums px-1.5 py-0.2 rounded-full',
-                  active ? 'bg-surface-2 text-ink' : 'text-ink-muted',
+                  'text-[11px] tabular-nums px-1.5 py-0.5 rounded-full leading-none',
+                  active ? 'bg-surface-2 text-text-secondary' : 'text-text-muted',
                 )}
               >
                 {item.count}

@@ -41,48 +41,41 @@ export function HeroSection() {
   }
 
   return (
-    <section className="paper-grain relative overflow-x-clip border-b border-border">
-      <div className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-12 py-[clamp(2rem,5vh,4.5rem)] lg:py-[clamp(2.5rem,6vh,5.5rem)]">
-        <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-10 xl:gap-14">
+    <section className="relative overflow-x-clip border-b border-border bg-bg">
+      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 xl:px-12 py-[clamp(2.5rem,6vh,5rem)]">
+        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-16">
           {/* Left editorial column */}
-          <div className="min-w-0 lg:col-span-6 flex flex-col gap-5 sm:gap-6">
-            <h1 className="font-serif text-[clamp(1.95rem,3.2vw+0.9rem,3.65rem)] font-medium leading-[1.08] tracking-[-0.025em] text-ink">
+          <div className="min-w-0 lg:col-span-6 flex flex-col gap-6">
+            <h1 className="font-serif text-[clamp(2.5rem,4.5vw,4.5rem)] font-normal leading-[1.03] tracking-[-0.025em] text-text">
               Turn any YouTube lecture into a learning journey you{' '}
-              <span className="relative inline-block whitespace-nowrap">
+              <span className="relative inline-block whitespace-nowrap italic font-normal">
                 actually finish
                 <svg
-                  viewBox="0 0 260 16"
+                  viewBox="0 0 260 14"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
                   aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-1 left-0 w-full h-[12px]"
+                  className="pointer-events-none absolute -bottom-1 left-0 w-full h-[10px]"
                   preserveAspectRatio="none"
                 >
                   <path
-                    d="M2 11.5C58 5.2 146 3.5 258 9.2"
-                    stroke="var(--accent)"
-                    strokeWidth="3.2"
+                    d="M2 10C62 4.5 154 3.2 258 8.2"
+                    stroke="var(--color-accent)"
+                    strokeWidth="2.4"
                     strokeLinecap="round"
-                  />
-                  <path
-                    d="M18 13.8C92 10.6 178 9.5 244 12.1"
-                    stroke="var(--accent)"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                    opacity="0.55"
                   />
                 </svg>
               </span>
               .
             </h1>
 
-            <p className="max-w-[60ch] text-[clamp(0.975rem,0.35vw+0.88rem,1.125rem)] leading-[1.6] text-ink-muted">
+            <p className="max-w-[58ch] text-[clamp(0.975rem,0.25vw+0.92rem,1.0625rem)] leading-[1.65] text-text-secondary">
               Paste a YouTube video, choose your daily study time, and let AI transform hours of
               content into structured lessons.
             </p>
 
-            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3 pt-1 max-w-[60ch]">
-              <div className="flex flex-col sm:flex-row gap-2.5">
+            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3 pt-1 max-w-[58ch]">
+              <div className="flex flex-col sm:flex-row sm:items-start gap-2.5">
                 <Input
                   type="url"
                   value={urlInput}
@@ -92,7 +85,7 @@ export function HeroSection() {
                   }}
                   placeholder="https://www.youtube.com/watch?v=..."
                   aria-label="YouTube video or playlist URL"
-                  leftAdornment={<Link2 className="h-4 w-4" strokeWidth={1.5} />}
+                  leftAdornment={<Link2 className="h-[18px] w-[18px]" strokeWidth={1.75} />}
                   error={error ?? undefined}
                   containerClassName="min-w-0 flex-1"
                 />
@@ -100,44 +93,42 @@ export function HeroSection() {
                   type="submit"
                   variant="primary"
                   size="md"
-                  rightIcon={<ArrowRight className="h-4 w-4" strokeWidth={1.75} />}
-                  className="w-full sm:w-auto sm:shrink-0 h-10"
+                  rightIcon={<ArrowRight className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                  className="w-full sm:w-auto sm:shrink-0"
                 >
                   Start learning
                 </Button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5">
-                <Button
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-0.5">
+                <button
                   type="button"
-                  variant="ghost"
-                  size="sm"
                   onClick={handleExploreClick}
-                  className="-ml-3 text-ink-muted hover:text-ink"
+                  className="inline-flex items-center gap-1.5 text-[14px] font-medium text-text-muted hover:text-text transition-colors duration-fast"
                 >
                   Explore how it works
-                </Button>
-                <span className="font-mono text-[12px] text-ink-muted">
+                </button>
+                <span className="text-[13px] text-text-muted">
                   Supports single videos &amp; playlists
                 </span>
               </div>
             </form>
           </div>
 
-          {/* Right live preview */}
+          {/* Right cohesive sample-course preview */}
           <div className="min-w-0 lg:col-span-6">
-            <div className="rounded-md border border-ink/20 bg-surface p-3.5 sm:p-5 flex flex-col gap-4 min-w-0">
-              <div className="flex items-center justify-between gap-3 border-b border-dashed border-border pb-3 min-w-0">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <Chip tone="highlight" mono>
+            <div className="rounded-card border border-border bg-surface-1 divide-y divide-border overflow-hidden min-w-0">
+              <div className="p-5 flex items-center justify-between gap-4 min-w-0">
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Chip tone="neutral" mono>
                       {SAMPLE_COURSE_LABEL}
                     </Chip>
-                    <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                    <span className="text-[12px] text-text-muted tabular-nums">
                       4h 35m · 4 days
                     </span>
                   </div>
-                  <p className="truncate font-serif text-[clamp(1rem,0.35vw+0.9rem,1.125rem)] font-medium text-ink">
+                  <p className="truncate font-sans text-[17px] font-semibold text-text">
                     {SAMPLE_COURSE_META.title}
                   </p>
                 </div>
@@ -150,18 +141,20 @@ export function HeroSection() {
                 />
               </div>
 
-              <LectureTape
-                segments={SAMPLE_TAPE_SEGMENTS}
-                totalDurationSeconds={SAMPLE_COURSE_META.totalDurationSeconds}
-                activeSegmentId={selectedSegId}
-                onSegmentClick={(seg) => setSelectedSegId(seg.id)}
-                showDayLegend
-                heightClass="h-9"
-              />
+              <div className="p-5">
+                <LectureTape
+                  segments={SAMPLE_TAPE_SEGMENTS}
+                  totalDurationSeconds={SAMPLE_COURSE_META.totalDurationSeconds}
+                  activeSegmentId={selectedSegId}
+                  onSegmentClick={(seg) => setSelectedSegId(seg.id)}
+                  showDayLegend
+                  heightClass="h-8"
+                />
+              </div>
 
-              <div className="grid gap-3 sm:grid-cols-5 min-w-0">
+              <div className="grid divide-y sm:divide-y-0 sm:divide-x divide-border sm:grid-cols-5 min-w-0">
                 {todayDay && (
-                  <div className="min-w-0 sm:col-span-3">
+                  <div className="min-w-0 sm:col-span-3 p-5">
                     <DayCard
                       dayNumber={todayDay.dayNumber}
                       title={todayDay.title}
@@ -169,16 +162,17 @@ export function HeroSection() {
                       targetDurationSeconds={todayDay.targetDurationSeconds}
                       itemCount={todayDay.itemCount}
                       isToday
+                      className="border-accent/40 bg-accent-soft/45"
                     />
                   </div>
                 )}
 
-                <div className="min-w-0 sm:col-span-2 rounded-md border border-border bg-bg p-3 sm:p-3.5 flex flex-col justify-between gap-3">
+                <div className="min-w-0 sm:col-span-2 p-5 flex flex-col justify-between gap-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-muted">
                       Streak
                     </span>
-                    <span className="inline-flex items-center gap-1 font-mono text-[13px] font-semibold text-ink tabular-nums">
+                    <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-text tabular-nums">
                       <FlameIcon size={16} />
                       {SAMPLE_COURSE_META.currentStreak}d
                     </span>

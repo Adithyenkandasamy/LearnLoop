@@ -1,124 +1,196 @@
-/* Paper & Ink — Kramet Learn Design System Tokens (Section 3.2)
+/* Kramet Learn — Editorial Design System Tokens
+ *
+ * Dark theme is the default on :root.
+ * Optional warm-paper light theme activates via :root.light (persisted by uiStore).
  *
  * WCAG AA Contrast Notes (verified mathematically):
- * Light theme:
- *   --ink (#1C1A16) on --bg (#F5F2EA): 15.53:1 (AAA)
- *   --ink (#1C1A16) on --surface (#FCFAF4): 16.65:1 (AAA)
- *   --ink (#1C1A16) on --surface-2 (#EFEBE0): 14.59:1 (AAA)
- *   --ink-muted (#6E695D) on --bg: 4.89:1 | --surface: 5.24:1 | --surface-2: 4.59:1 (AA)
- *   --done (#2F6B4F) on --bg: 5.63:1 | --surface: 6.03:1 (AA)
- *   --danger (#B3382C) on --bg: 5.33:1 | --surface: 5.72:1 (AA)
- *   --ink (#1C1A16) on --highlight (#F4DE7A): 12.89:1 (AAA)
- *   --accent-ink (#FFF8F0) on --accent (#E4572E): 3.50:1 (passes large/bold UI >=3:1)
- *     Companion --accent-strong (#C8441F) gives 4.63:1 for small text on accent fills.
- *   --accent (#E4572E) as small text on --bg: 3.29:1 (below 4.5:1)
- *     Companion --accent-text (#BC3F1C) gives 4.86:1 on --bg and 5.20:1 on --surface (AA).
+ * Dark (:root):
+ *   --color-text (#EAE5DF) on --color-bg (#141210): 14.92:1 | on surface-1 (#1C1917): 13.97:1 (AAA)
+ *   --color-text-secondary (#BEB6AE) on bg: 9.34:1 | surface-1: 8.74:1 | surface-2: 8.07:1 (AAA)
+ *   --color-text-muted (#8E857E) on bg: 5.17:1 | surface-1: 4.84:1 (AA)
+ *   --color-on-accent (#1A120E) on --color-accent (#E86F48): 5.98:1 (AA)
+ *   --color-accent (#E86F48) on bg: 6.05:1 | surface-1: 5.66:1 | accent-soft: 5.12:1 (AA)
+ *   --color-success (#8EAE91) on surface-1: 7.17:1 (AAA) | on success-soft (#1B2922): 6.30:1 (AA)
+ *   --color-warning (#D8B272) on warning-soft (#2B2317): 7.77:1 (AAA)
+ *   --color-danger (#DE857C) on danger-soft (#2E1C1A): 5.98:1 (AA)
  *
- * Dark theme (.dark):
- *   --ink (#ECE7D9) on --bg (#12110E): 15.28:1 | --surface (#1A1914): 14.25:1 | --surface-2 (#23211B): 13.03:1 (AAA)
- *   --ink-muted (#9A9486) on --bg: 6.25:1 | --surface: 5.83:1 | --surface-2: 5.33:1 (AA)
- *   --accent-ink (#1A0E08) on --accent (#FF7B50): 7.39:1 (AAA)
- *   --accent (#FF7B50) on --bg: 7.37:1 | --surface: 6.87:1 (AA/AAA)
- *   --done (#6FBF98) on --bg: 8.61:1 | --surface: 8.03:1 (AAA)
- *   --danger (#F0746A) on --bg: 6.66:1 | --surface: 6.21:1 (AA)
- *   Note: --ink (#ECE7D9) on solid --highlight (#8A7A2C) is 3.47:1; use --highlight
- *     as an underline or --highlight-wash behind --ink to preserve strong contrast.
+ * Light (:root.light):
+ *   --color-text (#1C1A16) on --color-bg (#F5F2EA): 15.53:1 | surface-1 (#FCFAF4): 16.65:1 (AAA)
+ *   --color-text-muted (#6E695D) on bg: 4.89:1 | surface-1: 5.24:1 | surface-2: 4.59:1 (AA)
+ *   --color-accent-text (#BC3F1C) on bg: 4.86:1 | surface-1: 5.20:1 (AA)
+ *   --color-on-accent (#1C1A16) on --color-accent (#E4572E): 4.72:1 (AA)
  */
 
 :root {
-  /* Core Section 3.2 palette (Light — warm paper) */
-  --bg: #F5F2EA;
-  --surface: #FCFAF4;
-  --surface-2: #EFEBE0;
-  --border: #E1DBCB;
-  --ink: #1C1A16;
-  --ink-muted: #6E695D;
-  --accent: #E4572E;
-  --accent-ink: #FFF8F0;
-  --done: #2F6B4F;
-  --highlight: #F4DE7A;
-  --danger: #B3382C;
+  /* Foundations (Dark editorial default) */
+  --color-bg:             #141210;
+  --color-bg-subtle:      #181513;
+  --color-surface-1:      #1C1917;
+  --color-surface-2:      #24201D;
+  --color-surface-3:      #2B2622;
 
-  /* Companion WCAG AA text-safe & wash tokens */
-  --accent-text: #BC3F1C;
-  --accent-strong: #C8441F;
-  --highlight-wash: rgba(244, 222, 122, 0.45);
-  --danger-wash: rgba(179, 56, 44, 0.1);
-  --done-wash: rgba(47, 107, 79, 0.12);
+  /* Borders */
+  --color-border:         #2E2925;
+  --color-border-strong:  #3D3631;
 
-  /* Streak heatmap 5-step accent ramp */
-  --heat-0: #EAE4D5;
-  --heat-1: #F3D1C2;
-  --heat-2: #EDA88D;
-  --heat-3: #E97E58;
-  --heat-4: #E4572E;
+  /* Typography */
+  --color-text:           #EAE5DF;
+  --color-text-secondary: #BEB6AE;
+  --color-text-muted:     #8E857E;
 
-  /* Day-band muted lecture tape tints */
-  --tape-0: #E6DFCE;
-  --tape-1: #D7E2D9;
-  --tape-2: #F0DFC8;
-  --tape-3: #DCE2E6;
-  --tape-4: #EAD6CE;
+  /* Brand accent (Coral — restrained for primary actions, active states, current progress) */
+  --color-accent:         #E86F48;
+  --color-accent-hover:   #F0825D;
+  --color-accent-pressed: #D45F39;
+  --color-accent-soft:    #2E1F1A;
+  --color-on-accent:      #1A120E;
+  --color-focus:          #F4A087;
 
-  /* Radii (strict 6 / 10 / 999px) */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-pill: 999px;
+  /* Semantic states (use on badges, icons, compact indicators) */
+  --color-sage:           #2D4A3E;
+  --color-success:        #8EAE91;
+  --color-success-soft:   #1B2922;
+  --color-warning:        #D8B272;
+  --color-warning-soft:   #2B2317;
+  --color-danger:         #DE857C;
+  --color-danger-soft:    #2E1C1A;
 
-  /* Motion */
-  --ease-paper: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --dur-fast: 120ms;
-  --dur-base: 200ms;
-  --dur-celebrate: 600ms;
+  /* Progress & activity */
+  --color-track:          #2A2522;
+  --color-upcoming:       #332E29;
+  --color-completed:      #2D4A3E;
 
-  /* Stamp shadow */
-  --shadow-stamp: 2px 2px 0 0 var(--ink);
-  --shadow-stamp-sm: 1px 1px 0 0 var(--ink);
+  /* Single coherent coral heatmap scale: empty -> most active */
+  --heatmap-0:            #24201D;
+  --heatmap-1:            #3E281F;
+  --heatmap-2:            #653A2A;
+  --heatmap-3:            #A3563B;
+  --heatmap-4:            #E86F48;
 
-  /* Fluid responsive layout & spacing tokens */
-  --shell-max: min(96vw, 90rem);
-  --shell-max-wide: min(96vw, 100rem);
-  --page-gutter: clamp(1rem, 2.5vw, 2rem);
-  --section-gap: clamp(1.25rem, 2.5vw, 2rem);
+  /* Legacy alias mappings so all existing utility classes stay 100% synced */
+  --bg:             var(--color-bg);
+  --surface:        var(--color-surface-1);
+  --surface-2:      var(--color-surface-2);
+  --border:         var(--color-border);
+  --ink:            var(--color-text);
+  --ink-muted:      var(--color-text-muted);
+  --accent:         var(--color-accent);
+  --accent-strong:  var(--color-accent-hover);
+  --accent-text:    var(--color-accent);
+  --accent-ink:     var(--color-on-accent);
+  --done:           var(--color-success);
+  --done-wash:      var(--color-success-soft);
+  --highlight:      #C9A45A;
+  --highlight-wash: rgba(201, 164, 90, 0.22);
+  --danger:         var(--color-danger);
+  --danger-wash:    var(--color-danger-soft);
+
+  /* Heatmap legacy aliases */
+  --heat-0: var(--heatmap-0);
+  --heat-1: var(--heatmap-1);
+  --heat-2: var(--heatmap-2);
+  --heat-3: var(--heatmap-3);
+  --heat-4: var(--heatmap-4);
+
+  /* Simplified warm-neutral timeline tints (no cool slate-blue) */
+  --tape-0: #292420;
+  --tape-1: #2D4A3E;
+  --tape-2: #352922;
+  --tape-3: #2E2925;
+  --tape-4: #3D2B22;
+
+  /* Radii */
+  --radius-control: 8px;
+  --radius-sm:      8px;
+  --radius-md:      10px;
+  --radius-card:    12px;
+  --radius-pill:    999px;
+
+  /* Spacing scale & layout */
+  --header-height:     72px;
+  --shell-max:         min(96vw, 90rem);
+  --shell-max-wide:    min(96vw, 100rem);
+  --page-gutter:       clamp(1rem, 2.5vw, 2rem);
+  --section-gap:       clamp(1.25rem, 2.5vw, 2rem);
   --bottom-bar-offset: calc(4.75rem + env(safe-area-inset-bottom, 0px));
 
-  color-scheme: light;
-}
+  /* Motion (restrained 120–180ms) */
+  --ease-paper:    cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast:      140ms;
+  --dur-base:      180ms;
+  --dur-celebrate: 500ms;
 
-.dark {
-  /* Core Section 3.2 palette (Dark — warm charcoal, not pure black) */
-  --bg: #12110E;
-  --surface: #1A1914;
-  --surface-2: #23211B;
-  --border: #2F2C24;
-  --ink: #ECE7D9;
-  --ink-muted: #9A9486;
-  --accent: #FF7B50;
-  --accent-ink: #1A0E08;
-  --done: #6FBF98;
-  --highlight: #8A7A2C;
-  --danger: #F0746A;
-
-  /* Companion WCAG AA text-safe & wash tokens */
-  --accent-text: #FF7B50;
-  --accent-strong: #FF8C66;
-  --highlight-wash: rgba(138, 122, 44, 0.34);
-  --danger-wash: rgba(240, 116, 106, 0.14);
-  --done-wash: rgba(111, 191, 152, 0.14);
-
-  /* Streak heatmap 5-step accent ramp */
-  --heat-0: #23211B;
-  --heat-1: #4A2B1F;
-  --heat-2: #7D3F2A;
-  --heat-3: #C25A38;
-  --heat-4: #FF7B50;
-
-  /* Day-band muted lecture tape tints */
-  --tape-0: #2E2A22;
-  --tape-1: #23332B;
-  --tape-2: #3A2E20;
-  --tape-3: #242E36;
-  --tape-4: #3D2822;
+  /* Elevation — shadows reserved for overlays, menus, and drawers only */
+  --shadow-overlay:  0 14px 36px rgba(10, 8, 7, 0.55);
+  --shadow-popover:  0 8px 24px rgba(10, 8, 7, 0.45);
+  --scrim:           rgba(10, 8, 7, 0.68);
+  --shadow-stamp:    var(--shadow-overlay);
+  --shadow-stamp-sm: var(--shadow-popover);
 
   color-scheme: dark;
+}
+
+:root.light {
+  /* Foundations (Optional warm-paper light theme) */
+  --color-bg:             #F5F2EA;
+  --color-bg-subtle:      #EFEBE0;
+  --color-surface-1:      #FCFAF4;
+  --color-surface-2:      #EFEBE0;
+  --color-surface-3:      #E6E0D1;
+
+  /* Borders */
+  --color-border:         #E1DBCB;
+  --color-border-strong:  #CFC7B3;
+
+  /* Typography */
+  --color-text:           #1C1A16;
+  --color-text-secondary: #4A453C;
+  --color-text-muted:     #6E695D;
+
+  /* Brand accent */
+  --color-accent:         #E4572E;
+  --color-accent-hover:   #EC6942;
+  --color-accent-pressed: #C8441F;
+  --color-accent-soft:    #FBEBE5;
+  --color-on-accent:      #1C1A16;
+  --color-focus:          #C8441F;
+
+  /* Semantic states */
+  --color-sage:           #D7E2D9;
+  --color-success:        #2F6B4F;
+  --color-success-soft:   #E5F0E9;
+  --color-warning:        #8A621E;
+  --color-warning-soft:   #F7EEDB;
+  --color-danger:         #B3382C;
+  --color-danger-soft:    #F9E6E4;
+
+  /* Progress & activity */
+  --color-track:          #E6E0D1;
+  --color-upcoming:       #DBD4C2;
+  --color-completed:      #4D7A62;
+
+  /* Coral heatmap scale */
+  --heatmap-0:            #EAE4D5;
+  --heatmap-1:            #F3D1C2;
+  --heatmap-2:            #EDA88D;
+  --heatmap-3:            #E97E58;
+  --heatmap-4:            #E4572E;
+
+  /* Legacy light overrides */
+  --accent-text:    #BC3F1C;
+  --highlight:      #F4DE7A;
+  --highlight-wash: rgba(244, 222, 122, 0.38);
+
+  /* Simplified warm-neutral timeline tints */
+  --tape-0: #EAE4D5;
+  --tape-1: #D7E2D9;
+  --tape-2: #F0DFC8;
+  --tape-3: #E2DDD0;
+  --tape-4: #EAD6CE;
+
+  --shadow-overlay: 0 14px 36px rgba(28, 26, 22, 0.16);
+  --shadow-popover: 0 8px 24px rgba(28, 26, 22, 0.12);
+  --scrim:          rgba(28, 26, 22, 0.42);
+
+  color-scheme: light;
 }

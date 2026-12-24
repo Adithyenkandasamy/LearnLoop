@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Download, Plus, Trash2 } from 'lucide-react';
-import { Button, Card, Input, Textarea } from '@/components/ui';
+import { Button, Card, Input, MarkdownContent, Textarea } from '@/components/ui';
 import { MarkerNote, TimestampChip } from '@/components/learn';
 import {
   extractApiErrorMessage,
@@ -69,10 +69,9 @@ export function NotesPanel({
 
   if (mode === 'ai') {
     return lesson.ai_notes.length === 0 ? (
-      <Card variant="subtle" className="min-w-0 p-4 text-[13px] text-ink-muted break-words [overflow-wrap:anywhere]">
+      <Card variant="subtle" className="min-w-0 p-4 text-[14px] text-text-muted break-words [overflow-wrap:anywhere]">
         No AI study notes for this lesson yet. Notes generate when the pipeline runs with your
-        configured LLM provider key (<code className="font-mono break-all">GEMINI_API_KEY</code> or{' '}
-        <code className="font-mono break-all">ANTHROPIC_API_KEY</code>).
+        configured LLM provider key.
       </Card>
     ) : (
       <div className="min-w-0 space-y-3">
@@ -83,7 +82,7 @@ export function NotesPanel({
             timestampSeconds={note.timestamp_seconds}
             onSeek={onSeek}
           >
-            <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{note.content_markdown}</p>
+            <MarkdownContent content={note.content_markdown} />
           </MarkerNote>
         ))}
       </div>
@@ -92,11 +91,14 @@ export function NotesPanel({
 
   if (mode === 'concepts') {
     return lesson.key_terms.length === 0 ? (
-      <p className="text-[13px] text-ink-muted">No key concepts extracted for this topic yet.</p>
+      <p className="text-[14px] text-text-muted">No key concepts extracted for this topic yet.</p>
     ) : (
       <div className="flex min-w-0 flex-wrap gap-2">
         {lesson.key_terms.map((term) => (
-          <span key={term} className="marker-underline max-w-full text-[14px] font-medium text-ink break-words [overflow-wrap:anywhere]">
+          <span
+            key={term}
+            className="max-w-full rounded-sm border border-border bg-surface-2 px-2.5 py-1 text-[13.5px] font-medium text-text break-words [overflow-wrap:anywhere]"
+          >
             {term}
           </span>
         ))}
@@ -144,16 +146,16 @@ export function NotesPanel({
 
   return (
     <div className="min-w-0 space-y-4">
-      <form onSubmit={handleSave} className="min-w-0 space-y-2.5 border-b border-dashed border-border pb-4">
+      <form onSubmit={handleSave} className="min-w-0 space-y-2.5 border-b border-border pb-4">
         <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-          <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted whitespace-nowrap">
+          <span className="text-[12px] font-medium text-text-muted tabular-nums whitespace-nowrap">
             New note at {formatTimestamp(currentTime)}
           </span>
           <Button
             type="button"
             size="sm"
             variant="ghost"
-            leftIcon={<Download className="h-3.5 w-3.5" strokeWidth={1.5} />}
+            leftIcon={<Download className="h-4 w-4" strokeWidth={1.75} />}
             onClick={handleExport}
           >
             Export .md
@@ -174,25 +176,27 @@ export function NotesPanel({
         />
         <Button
           type="submit"
-          size="sm"
+          size="md"
           variant="primary"
           className="w-full"
           loading={createNote.isPending}
           disabled={!body.trim()}
-          leftIcon={<Plus className="h-3.5 w-3.5" strokeWidth={1.5} />}
+          leftIcon={<Plus className="h-4 w-4" strokeWidth={1.75} />}
         >
           Save note
         </Button>
       </form>
 
-      <div className="min-w-0 space-y-2.5">
+      <div className="min-w-0 space-y-3">
         {lesson.user_notes.length === 0 ? (
-          <p className="text-[13px] text-ink-muted">No personal notes on this lesson yet.</p>
+          <p className="text-[14px] text-text-muted">No personal notes on this lesson yet.</p>
         ) : (
           lesson.user_notes.map((n) => (
-            <Card key={n.id} className="min-w-0 p-3 space-y-1.5">
+            <Card key={n.id} variant="surface" padding="sm" className="min-w-0 space-y-2">
               <div className="flex items-start justify-between gap-2 min-w-0">
-                <p className="min-w-0 flex-1 text-[13px] font-semibold text-ink break-words [overflow-wrap:anywhere]">{n.title}</p>
+                <p className="min-w-0 flex-1 text-[14px] font-semibold text-text break-words [overflow-wrap:anywhere]">
+                  {n.title}
+                </p>
                 <div className="flex items-center gap-1 shrink-0">
                   {typeof n.timestamp_seconds === 'number' && (
                     <TimestampChip seconds={n.timestamp_seconds} onSeek={onSeek} />
@@ -201,13 +205,13 @@ export function NotesPanel({
                     type="button"
                     aria-label="Delete note"
                     onClick={() => deleteNote.mutate(n.id)}
-                    className="rounded-sm p-1 text-ink-muted hover:text-danger"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-text-muted hover:text-danger hover:bg-danger-soft transition-colors"
                   >
-                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </button>
                 </div>
               </div>
-              <p className="text-[13px] text-ink-muted whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{n.content_markdown}</p>
+              <MarkdownContent content={n.content_markdown} compact />
             </Card>
           ))
         )}

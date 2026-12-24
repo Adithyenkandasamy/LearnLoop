@@ -38,15 +38,13 @@ export interface WordmarkProps {
 }
 
 /**
- * Fraunces wordmark for Kramet Learn.
+ * Newsreader wordmark for Kramet Learn.
  */
 export function Wordmark({ variant = 'light', className }: WordmarkProps) {
   const colorClass =
     variant === 'mono'
       ? 'text-current'
-      : variant === 'dark'
-        ? 'text-[#ECE7D9]'
-        : 'text-ink';
+      : 'text-text';
 
   return (
     <span

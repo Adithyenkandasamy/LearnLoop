@@ -24,17 +24,9 @@ export interface LectureTapeProps {
   className?: string;
 }
 
-const DAY_TINT_CLASSES = [
-  'bg-[var(--tape-0)]',
-  'bg-[var(--tape-1)]',
-  'bg-[var(--tape-2)]',
-  'bg-[var(--tape-3)]',
-  'bg-[var(--tape-4)]',
-];
-
 /**
  * Horizontal timeline bar sized proportionally by REAL topic durations,
- * split at topic boundaries, tinted softly by scheduled study day.
+ * split at topic boundaries (completed sage, current coral, upcoming neutral).
  */
 export function LectureTape({
   segments,
@@ -98,7 +90,7 @@ export function LectureTape({
 
           <div
             className={cn(
-              'relative flex w-full overflow-hidden rounded-sm border border-ink/25 bg-surface-2',
+              'relative flex w-full overflow-hidden rounded-sm border border-border bg-upcoming gap-px',
               heightClass,
             )}
             role="list"
@@ -108,8 +100,6 @@ export function LectureTape({
             {segments.map((seg, idx) => {
               const dur = Math.max(1, seg.endSeconds - seg.startSeconds);
               const widthPct = (dur / safeTotal) * 100;
-              const tintClass =
-                DAY_TINT_CLASSES[(Math.max(1, seg.dayNumber) - 1) % DAY_TINT_CLASSES.length];
               const isActive = seg.id === activeSegmentId;
               const isDayBoundary = idx > 0 && segments[idx - 1]?.dayNumber !== seg.dayNumber;
 
@@ -125,11 +115,13 @@ export function LectureTape({
                   style={{ width: `${widthPct}%` }}
                   aria-label={`Day ${seg.dayNumber}: ${seg.title}, ${formatTimeRange(seg.startSeconds, seg.endSeconds)}`}
                   className={cn(
-                    'relative h-full min-w-[6px] transition-opacity duration-fast ease-paper focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
-                    tintClass,
-                    idx > 0 && (isDayBoundary ? 'border-l-2 border-l-ink/60' : 'border-l border-l-border'),
-                    isActive && 'ring-2 ring-inset ring-accent',
-                    seg.isCompleted && 'after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-done',
+                    'relative h-full min-w-[6px] transition-opacity duration-fast ease-paper focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus',
+                    isActive
+                      ? 'bg-accent'
+                      : seg.isCompleted
+                        ? 'bg-completed'
+                        : 'bg-surface-3 hover:bg-border-strong',
+                    idx > 0 && isDayBoundary && 'border-l-2 border-l-bg',
                     hovered && hovered.id !== seg.id ? 'opacity-65' : 'opacity-100',
                     onSegmentClick ? 'cursor-pointer' : 'cursor-default',
                   )}
@@ -158,19 +150,19 @@ export function LectureTape({
         )}
 
         {showDayLegend && uniqueDays.length > 0 && (
-          <div className="hidden sm:flex flex-wrap items-center gap-2 shrink-0">
-            {uniqueDays.slice(0, 6).map((day) => (
-              <span key={day} className="inline-flex items-center gap-1 font-mono text-[11px] text-ink-muted tabular-nums">
-                <span
-                  className={cn(
-                    'inline-block h-2.5 w-2.5 rounded-[2px] border border-ink/20',
-                    DAY_TINT_CLASSES[(Math.max(1, day) - 1) % DAY_TINT_CLASSES.length],
-                  )}
-                  aria-hidden="true"
-                />
-                D{String(day).padStart(2, '0')}
-              </span>
-            ))}
+          <div className="hidden sm:flex flex-wrap items-center gap-3 shrink-0 text-[11px] text-text-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-completed" aria-hidden="true" />
+              Completed
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-accent" aria-hidden="true" />
+              Current
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-surface-3 border border-border-strong" aria-hidden="true" />
+              Upcoming
+            </span>
           </div>
         )}
       </div>

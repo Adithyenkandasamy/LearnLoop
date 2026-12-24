@@ -9,11 +9,11 @@ export interface StreakHeatmapProps {
 }
 
 const LEVEL_CLASSES: Record<StreakDayCell['level'], string> = {
-  0: 'bg-[var(--heat-0)]',
-  1: 'bg-[var(--heat-1)]',
-  2: 'bg-[var(--heat-2)]',
-  3: 'bg-[var(--heat-3)]',
-  4: 'bg-[var(--heat-4)]',
+  0: 'bg-[var(--heatmap-0)]',
+  1: 'bg-[var(--heatmap-1)]',
+  2: 'bg-[var(--heatmap-2)]',
+  3: 'bg-[var(--heatmap-3)]',
+  4: 'bg-[var(--heatmap-4)]',
 };
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -119,8 +119,8 @@ export function StreakHeatmap({ cells, cellSize = 12, className }: StreakHeatmap
                       className={cn(
                         'block rounded-[2px] border border-transparent transition-colors duration-fast',
                         LEVEL_CLASSES[cell.level],
-                        cell.freeze_used && 'border-dashed border-ink/50',
-                        cell.is_today && 'outline outline-2 outline-offset-[1px] outline-ink',
+                        cell.freeze_used && 'border-dashed border-border-strong',
+                        cell.is_today && 'outline outline-2 outline-offset-[1px] outline-accent',
                       )}
                     />
                   );

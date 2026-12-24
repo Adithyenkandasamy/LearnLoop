@@ -11,7 +11,7 @@ export interface TimestampChipProps
 }
 
 /**
- * Mono 12px timestamp jump chip with crisp 1px border.
+ * Tabular 12px timestamp jump chip on surface-2.
  * Clicking invokes onSeek(seconds) to jump the embedded player.
  */
 export function TimestampChip({
@@ -33,11 +33,11 @@ export function TimestampChip({
       onClick={() => onSeek?.(seconds)}
       aria-label={`Jump to ${formatted}`}
       className={cn(
-        'inline-flex shrink-0 items-center whitespace-nowrap rounded-sm border px-1.5 py-0.5 font-mono text-[12px] leading-4 tabular-nums',
+        'inline-flex shrink-0 items-center whitespace-nowrap rounded-sm border px-2 py-0.5 text-[12px] font-medium leading-4 tabular-nums',
         'transition-colors duration-fast ease-paper',
         active
-          ? 'bg-accent/15 border-accent text-accent-text'
-          : 'bg-surface border-border text-ink hover:border-ink hover:bg-surface-2',
+          ? 'bg-accent-soft border-accent/50 text-accent'
+          : 'bg-surface-2 border-border text-text-secondary hover:border-border-strong hover:text-text hover:bg-surface-3',
         !interactive && 'cursor-default',
         'disabled:opacity-50 disabled:cursor-not-allowed',
         className,

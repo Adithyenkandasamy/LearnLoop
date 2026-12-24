@@ -33,7 +33,7 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="border-b border-border bg-bg py-[clamp(3rem,6vw,6rem)]">
+    <section id="how-it-works" className="scroll-mt-[72px] border-b border-border bg-bg py-[clamp(3rem,6vw,5rem)]">
       <div className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-12">
         <div className="grid gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-16">
           <div className="min-w-0 lg:col-span-4 lg:sticky lg:top-24 self-start">
@@ -55,7 +55,7 @@ export function HowItWorks() {
               return (
                 <li key={step.number} className="relative flex gap-4 sm:gap-6 pb-8 sm:pb-9 last:pb-0 min-w-0">
                   <div className="flex flex-col items-center shrink-0">
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-ink bg-surface font-mono text-[12px] font-semibold text-ink tabular-nums">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border-strong bg-surface-1 text-[13px] font-semibold text-text tabular-nums">
                       {step.number}
                     </span>
                     {!isLast && (

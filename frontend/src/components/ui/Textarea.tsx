@@ -30,12 +30,12 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            'w-full min-w-0 max-w-full rounded-sm bg-surface border px-3 py-2 text-[15px] leading-relaxed text-ink placeholder:text-ink-muted/80',
+            'w-full min-w-0 max-w-full rounded-sm bg-surface-2 border px-3.5 py-2.5 text-[15px] leading-relaxed text-text placeholder:text-text-muted',
             'transition-colors duration-fast ease-paper focus:outline-none',
             error
               ? 'border-danger focus:ring-2 focus:ring-danger/30'
-              : 'border-border focus:border-ink focus:ring-2 focus:ring-accent/35',
-            props.disabled && 'opacity-55 cursor-not-allowed bg-surface-2',
+              : 'border-border focus:border-accent focus:ring-2 focus:ring-focus/35',
+            props.disabled && 'opacity-55 cursor-not-allowed bg-surface-1',
             className,
           )}
           {...props}

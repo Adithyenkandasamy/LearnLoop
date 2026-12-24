@@ -60,13 +60,13 @@ export function Dialog({
       aria-describedby={description ? descriptionId : undefined}
     >
       <div
-        className="fixed inset-0 bg-[#12110E]/60 transition-opacity duration-base ease-paper"
+        className="fixed inset-0 bg-[var(--scrim)] transition-opacity duration-base ease-paper"
         onClick={() => onOpenChange(false)}
         aria-hidden="true"
       />
       <div
         className={cn(
-          'relative z-10 w-full max-w-[calc(100vw-2rem)] rounded-md bg-surface border border-ink/25 text-ink shadow-stamp',
+          'relative z-10 w-full max-w-[calc(100vw-2rem)] rounded-card bg-surface-1 border border-border-strong text-text shadow-overlay',
           'flex flex-col max-h-[90dvh] overflow-hidden',
           SIZE_CLASSES[size],
           className,
@@ -87,9 +87,9 @@ export function Dialog({
             type="button"
             onClick={() => onOpenChange(false)}
             aria-label="Close dialog"
-            className="shrink-0 rounded-sm p-1.5 text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors duration-fast"
+            className="shrink-0 rounded-sm p-2 text-text-muted hover:text-text hover:bg-surface-2 transition-colors duration-fast"
           >
-            <X className="h-4 w-4" strokeWidth={1.5} />
+            <X className="h-[18px] w-[18px]" strokeWidth={1.75} />
           </button>
         </div>
         <div className="flex-1 min-h-0 px-4 sm:px-5 py-4 overflow-y-auto overscroll-contain">{children}</div>

@@ -11,8 +11,8 @@ export interface MarkerNoteProps {
 }
 
 /**
- * Study note callout with a flat highlighter underline (--highlight-wash)
- * for the key term paired with a clickable TimestampChip.
+ * Clean editorial note section with plain semibold heading (never hyperlink-styled)
+ * paired with an optional clickable TimestampChip.
  */
 export function MarkerNote({
   term,
@@ -24,13 +24,13 @@ export function MarkerNote({
   return (
     <article
       className={cn(
-        'min-w-0 max-w-full rounded-md border border-border bg-surface px-3.5 sm:px-4 py-3 text-[15px] leading-relaxed text-ink',
+        'min-w-0 max-w-full rounded-card border border-border bg-surface-1 px-4 py-3.5 text-[15px] leading-[1.65] text-text-secondary',
         className,
       )}
     >
       <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-x-3 gap-y-1.5">
-        <h4 className="min-w-0 flex-1 font-sans text-[14px] font-semibold leading-snug text-ink break-words">
-          <span className="marker-underline">{term}</span>
+        <h4 className="min-w-0 flex-1 font-sans text-[14px] font-semibold leading-snug text-text break-words">
+          {term}
         </h4>
         {typeof timestampSeconds === 'number' && (
           <TimestampChip
@@ -40,7 +40,7 @@ export function MarkerNote({
           />
         )}
       </div>
-      <div className="mt-1.5 text-[14px] leading-relaxed text-ink-muted">{children}</div>
+      <div className="mt-2 text-[15px] leading-[1.65] text-text-secondary">{children}</div>
     </article>
   );
 }
