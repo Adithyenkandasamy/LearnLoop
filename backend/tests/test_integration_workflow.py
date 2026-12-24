@@ -22,10 +22,12 @@ from uuid import UUID
 import app.models  # noqa: F401
 import pytest
 from app.core.config import Settings, get_settings
+from app.core.crypto import generate_encryption_key
 from app.core.db import Base, create_db_engine, get_db, get_sessionmaker
 from app.core.rate_limit import limiter
 from app.main import create_app
-from app.models.enums import JobStatus
+from app.models.enums import CredentialType, JobStatus, ValidationStatus
+from app.services.byok.service import BYOKService
 from app.services.llm.provider import LLMProvider, LLMResult, TokenUsage
 from app.services.pipeline.types import (
     ChunkOutline,
@@ -174,6 +176,7 @@ def _build_env(
     llm_provider: str = "gemini",
     gemini_api_key: str | None = None,
     anthropic_api_key: str | None = None,
+    platform_api_keys_enabled: bool = False,
 ) -> Generator[tuple[TestClient, sessionmaker[Session], Settings]]:
     settings = Settings(
         environment="test",
@@ -186,6 +189,9 @@ def _build_env(
         anthropic_api_key=anthropic_api_key,
         anthropic_model="claude-sonnet-4-6",
         youtube_api_key=None,
+        byok_encryption_key=generate_encryption_key(),
+        byok_enforce_setup=True,
+        platform_api_keys_enabled=platform_api_keys_enabled,
         rate_limit_default="500/minute",
         rate_limit_auth="100/minute",
         rate_limit_ai="100/minute",
@@ -213,6 +219,50 @@ def _build_env(
     engine.dispose()
 
 
+def _seed_valid_byok(
+    factory: sessionmaker[Session],
+    settings: Settings,
+    user_id: UUID,
+) -> tuple[UUID, UUID]:
+    """Seed valid encrypted YouTube + Gemini + Groq BYOK credentials; return (gemini, groq)."""
+    with factory() as db:
+        service = BYOKService(db, settings=settings)
+        yt = service.upsert_credential(
+            user_id,
+            provider="youtube",
+            credential_type=CredentialType.YOUTUBE,
+            api_key="yt-test-key-workflow-1234567890",
+        )
+        yt.validation_status = ValidationStatus.VALID
+
+        gemini = service.upsert_credential(
+            user_id,
+            provider="gemini",
+            credential_type=CredentialType.LLM,
+            api_key="gm-test-key-workflow-1234567890",
+        )
+        gemini.validation_status = ValidationStatus.VALID
+
+        groq = service.upsert_credential(
+            user_id,
+            provider="groq",
+            credential_type=CredentialType.LLM,
+            api_key="gq-test-key-workflow-1234567890",
+        )
+        groq.validation_status = ValidationStatus.VALID
+
+        service.update_ai_config(
+            user_id,
+            primary_provider_id=gemini.id,
+            backup_provider_id=groq.id,
+            primary_model="gemini-3.5-flash-lite",
+            backup_model="llama-3.3-70b-versatile",
+            fallback_enabled=True,
+        )
+        db.commit()
+        return gemini.id, groq.id
+
+
 @pytest.fixture()
 def workflow_env(tmp_path: Path) -> Generator[tuple[TestClient, sessionmaker[Session], Settings]]:
     pg_url = os.environ.get("LEARNLOOP_TEST_POSTGRES_URL")
@@ -230,10 +280,11 @@ def test_full_end_to_end_learning_workflow(
 
         email = f"integ-{uuid4().hex[:8]}@example.com"
 
-    # 1. Health & config (no secret leak, honest unconfigured flags)
+    # 1. Health & config (no secret leak, strict BYOK unconfigured flags)
     assert client.get("/api/health").json() == {"status": "ok", "database": "connected"}
     cfg = client.get("/api/health/config").json()
     assert cfg["database"] == "connected"
+    assert cfg["platform_api_keys_enabled"] is False
     assert cfg["integrations"]["llm_provider"] == "gemini"
     assert cfg["integrations"]["llm_configured"] is False
     assert cfg["integrations"]["gemini_configured"] is False
@@ -251,6 +302,7 @@ def test_full_end_to_end_learning_workflow(
         },
     )
     assert signup.status_code == 201, signup.text
+    user_id = UUID(signup.json()["user"]["id"])
     csrf = client.cookies.get(settings.csrf_cookie_name)
     assert csrf
 
@@ -263,14 +315,17 @@ def test_full_end_to_end_learning_workflow(
     csrf = client.cookies.get(settings.csrf_cookie_name)
     assert csrf
 
-    # 3. Honest 503 when YOUTUBE_API_KEY is unset
+    # 3. Strict BYOK 403 when user has no YouTube key configured
     preview = client.post(
         "/api/v1/courses/preview",
         json={"source_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"},
         headers=hdr,
     )
-    assert preview.status_code == 503
-    assert preview.json()["error"]["code"] == "youtube_api_key_missing"
+    assert preview.status_code == 403
+    assert preview.json()["error"]["code"] == "byok_youtube_required"
+
+    # Seed valid user BYOK credentials for course creation and job execution
+    gemini_id, _groq_id = _seed_valid_byok(factory, settings, user_id)
 
     # 4. Create course + upload real BOM-prefixed SRT transcript
     meta = VideoMetadata(
@@ -281,7 +336,7 @@ def test_full_end_to_end_learning_workflow(
         duration_seconds=6600,
     )
     with patch(
-        "app.api.routers.courses.YouTubeClient.get_video",
+        "app.services.youtube.client.YouTubeClient.get_video",
         new=AsyncMock(return_value=meta),
     ):
         created = client.post(
@@ -305,12 +360,28 @@ def test_full_end_to_end_learning_workflow(
     assert upload.json()["transcript"]["has_timestamps"] is True
     job_id = UUID(upload.json()["job"]["id"])
 
-    # 5a. Worker without active provider key MUST fail honestly (zero fake output)
-    with patch("app.workers.job_worker.get_settings", return_value=settings):
+    # 5a. Worker without active user BYOK primary key MUST fail honestly (zero fake output)
+    with factory() as db:
+        BYOKService(db, settings=settings).update_ai_config(
+            user_id,
+            primary_provider_id=None,
+            fields_set={"primary_provider_id"},
+        )
+        db.commit()
+    with patch("app.services.byok.service.get_settings", return_value=settings):
         failed = asyncio.run(run_job(job_id, session_factory=factory))
     assert failed is not None
     assert failed.status == JobStatus.FAILED
-    assert failed.error_code == "llm_api_key_missing"
+    assert failed.error_code == "byok_llm_required"
+
+    # Restore primary BYOK config and retry with test-only deterministic double
+    with factory() as db:
+        BYOKService(db, settings=settings).update_ai_config(
+            user_id,
+            primary_provider_id=gemini_id,
+            primary_model="gemini-3.5-flash-lite",
+        )
+        db.commit()
 
     # 5b. Retry with test-only deterministic double to exercise full downstream flow
     retry = client.post(f"/api/v1/jobs/{job_id}/retry?run_worker=false", headers=hdr)
@@ -411,18 +482,26 @@ def test_full_end_to_end_learning_workflow(
 
 
 def test_provider_switching_and_playlist_preview(tmp_path: Path) -> None:
-    """Verify health/config, worker, and assistant respect LLM_PROVIDER (gemini vs claude)."""
+    """Verify strict BYOK gating, health/config flags, playlist preview, & BYOK switching."""
     db_url = f"sqlite:///{(tmp_path / 'provider_switch.db').as_posix()}"
 
-    # Gemini selected with no GEMINI_API_KEY even if ANTHROPIC_API_KEY is set -> honest missing key
-    gen = _build_env(db_url, llm_provider="gemini", gemini_api_key=None, anthropic_api_key="sk-x")
-    client, _factory, _settings = next(gen)
+    # Strict BYOK (platform_api_keys_enabled=False): fake env keys report *_configured=False.
+    gen = _build_env(
+        db_url,
+        llm_provider="gemini",
+        gemini_api_key=None,
+        anthropic_api_key="sk-x",
+        platform_api_keys_enabled=False,
+    )
+    client, factory, settings = next(gen)
     try:
         cfg = client.get("/api/health/config").json()
+        assert cfg["platform_api_keys_enabled"] is False
         assert cfg["integrations"]["llm_provider"] == "gemini"
         assert cfg["integrations"]["llm_configured"] is False
         assert cfg["integrations"]["gemini_configured"] is False
-        assert cfg["integrations"]["anthropic_configured"] is True
+        assert cfg["integrations"]["anthropic_configured"] is False
+        assert cfg["integrations"]["youtube_configured"] is False
         assert "sk-x" not in str(cfg)
 
         signup = client.post(
@@ -434,9 +513,23 @@ def test_provider_switching_and_playlist_preview(tmp_path: Path) -> None:
                 "timezone": "UTC",
             },
         )
+        assert signup.status_code == 201
+        user_id = UUID(signup.json()["user"]["id"])
         hdr = {"Authorization": f"Bearer {signup.json()['access_token']}"}
 
-        # Playlist preview returns real metadata incl. published_at
+        # Assistant enforces strict BYOK (403 byok_llm_required) before user configures a key.
+        asst = client.post(
+            f"/api/v1/lessons/{UUID(int=1)}/assistant/messages",
+            json={"content": "Explain gradients"},
+            headers=hdr,
+        )
+        assert asst.status_code == 403
+        assert asst.json()["error"]["code"] == "byok_llm_required"
+
+        # Seed valid BYOK credentials and test playlist preview.
+        gemini_id, groq_id = _seed_valid_byok(factory, settings, user_id)
+
+        # Playlist preview returns real metadata incl. published_at.
         p_meta = PlaylistMetadata(
             playlist_id="PL1234567890",
             title="Systems Engineering Playlist",
@@ -446,7 +539,7 @@ def test_provider_switching_and_playlist_preview(tmp_path: Path) -> None:
             items=[PlaylistItemMetadata(video_id="dQw4w9WgXcQ", title="Lecture 1", position=0)],
         )
         with patch(
-            "app.api.routers.courses.YouTubeClient.get_playlist",
+            "app.services.youtube.client.YouTubeClient.get_playlist",
             new=AsyncMock(return_value=p_meta),
         ):
             preview = client.post(
@@ -459,53 +552,81 @@ def test_provider_switching_and_playlist_preview(tmp_path: Path) -> None:
         assert preview.json()["published_at"] == "2024-01-15T10:00:00Z"
         assert preview.json()["video_count"] == 1
 
-        # Assistant returns honest 503 naming GEMINI_API_KEY
-        asst = client.post(
-            f"/api/v1/lessons/{UUID(int=1)}/assistant/messages",
-            json={"content": "Explain gradients"},
-            headers=hdr,
-        )
-        assert asst.status_code == 503
-        assert asst.json()["error"]["code"] == "llm_api_key_missing"
-        assert "GEMINI_API_KEY" in asst.json()["error"]["message"]
+        # BYOK provider switching: Gemini -> Anthropic (Claude) resolves distinct models.
+        with factory() as db:
+            service = BYOKService(db, settings=settings)
+            gemini_provider = service.resolve_llm_provider(user_id, session_factory=factory)
+            assert gemini_provider.model_name == "gemini-3.5-flash-lite"
 
-        # Worker default factory uses settings.llm_provider (gemini) and fails honestly
-        from app.workers import job_worker
+            anthropic = service.upsert_credential(
+                user_id,
+                provider="anthropic",
+                credential_type=CredentialType.LLM,
+                api_key="sk-ant-switch-test-1234567890",
+            )
+            anthropic.validation_status = ValidationStatus.VALID
+            service.update_ai_config(
+                user_id,
+                primary_provider_id=anthropic.id,
+                backup_provider_id=groq_id,
+                primary_model="claude-sonnet-4-6",
+                backup_model="llama-3.3-70b-versatile",
+            )
+            db.commit()
 
-        with patch("app.workers.job_worker.get_settings", return_value=_settings):
-            provider = job_worker._default_llm_factory()
-            assert provider.model_name == "gemini-3.5-flash-lite"
+            claude_provider = service.resolve_llm_provider(user_id, session_factory=factory)
+            assert claude_provider.model_name == "claude-sonnet-4-6"
+
+            # Switch back to Gemini.
+            service.update_ai_config(
+                user_id,
+                primary_provider_id=gemini_id,
+                primary_model="gemini-3.5-flash-lite",
+            )
+            db.commit()
+            assert (
+                service.resolve_llm_provider(user_id, session_factory=factory).model_name
+                == "gemini-3.5-flash-lite"
+            )
     finally:
         gen.close()
 
-    # Claude selected with no ANTHROPIC_API_KEY even if GEMINI_API_KEY is set
-    gen_c = _build_env(db_url, llm_provider="claude", gemini_api_key="gm-x", anthropic_api_key=None)
-    client_c, _factory_c, settings_c = next(gen_c)
+    # Explicitly enabling platform_api_keys_enabled=True exposes platform key presence flags only.
+    gen_p = _build_env(
+        db_url,
+        llm_provider="claude",
+        gemini_api_key="gm-x",
+        anthropic_api_key=None,
+        platform_api_keys_enabled=True,
+    )
+    client_p, _factory_p, _settings_p = next(gen_p)
+    try:
+        cfg_p = client_p.get("/api/health/config").json()
+        assert cfg_p["platform_api_keys_enabled"] is True
+        assert cfg_p["integrations"]["llm_provider"] == "claude"
+        assert cfg_p["integrations"]["llm_configured"] is False
+        assert cfg_p["integrations"]["gemini_configured"] is True
+        assert cfg_p["integrations"]["anthropic_configured"] is False
+        assert "gm-x" not in str(cfg_p)
+    finally:
+        gen_p.close()
+
+    # Strict BYOK again with fake GEMINI_API_KEY -> gemini_configured stays False.
+    gen_c = _build_env(
+        db_url,
+        llm_provider="claude",
+        gemini_api_key="gm-x",
+        anthropic_api_key=None,
+        platform_api_keys_enabled=False,
+    )
+    client_c, _factory_c, _settings_c = next(gen_c)
     try:
         cfg_c = client_c.get("/api/health/config").json()
+        assert cfg_c["platform_api_keys_enabled"] is False
         assert cfg_c["integrations"]["llm_provider"] == "claude"
         assert cfg_c["integrations"]["llm_configured"] is False
-        assert cfg_c["integrations"]["gemini_configured"] is True
+        assert cfg_c["integrations"]["gemini_configured"] is False
         assert cfg_c["integrations"]["anthropic_configured"] is False
         assert "gm-x" not in str(cfg_c)
-
-        login_c = client_c.post(
-            "/api/v1/auth/login",
-            json={"email": "switch@example.com", "password": "StrongPassword123!"},
-        )
-        hdr_c = {"Authorization": f"Bearer {login_c.json()['access_token']}"}
-        asst_c = client_c.post(
-            f"/api/v1/lessons/{UUID(int=1)}/assistant/messages",
-            json={"content": "Explain gradients"},
-            headers=hdr_c,
-        )
-        assert asst_c.status_code == 503
-        assert "ANTHROPIC_API_KEY" in asst_c.json()["error"]["message"]
-
-        from app.workers import job_worker
-
-        with patch("app.workers.job_worker.get_settings", return_value=settings_c):
-            provider_c = job_worker._default_llm_factory()
-            assert provider_c.model_name == "claude-sonnet-4-6"
     finally:
         gen_c.close()

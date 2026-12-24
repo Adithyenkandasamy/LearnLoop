@@ -248,7 +248,17 @@ class GeminiLLMProvider(LLMProvider):
         sleep_fn: SleepFn | None = None,
         client: Any | None = None,
     ) -> None:
-        resolved_key = api_key if api_key is not None else os.environ.get("GEMINI_API_KEY")
+        if api_key is not None:
+            resolved_key: str | None = api_key
+        else:
+            # Guard implicit env fallback behind PLATFORM_API_KEYS_ENABLED (BYOK-only by default).
+            from app.core.config import get_settings
+
+            resolved_key = (
+                os.environ.get("GEMINI_API_KEY")
+                if get_settings().platform_api_keys_enabled
+                else None
+            )
         self._api_key = resolved_key.strip() if resolved_key else ""
         resolved_model = model or os.environ.get("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
         self._model = resolved_model.strip()

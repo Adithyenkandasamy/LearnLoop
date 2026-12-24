@@ -12,7 +12,9 @@ import {
 import { AppShell } from '@/components/layout';
 import { Button, Card, Chip, Skeleton, type ChipTone } from '@/components/ui';
 import { StreakPanel } from '@/features/dashboard/StreakPanel';
-import { useCourses, useCurrentUser, useStreaks } from '@/hooks';
+import { BYOKOnboardingBanner } from '@/features/byok/BYOKOnboardingBanner';
+import { RotationReminderBanner } from '@/features/byok/RotationReminderBanner';
+import { useBYOKStatus, useCourses, useCurrentUser, useStreaks } from '@/hooks';
 import { formatDuration } from '@/lib/time';
 
 const STATUS_META: Record<string, { label: string; tone: ChipTone }> = {
@@ -37,6 +39,7 @@ export function DashboardPage() {
   const { data: user } = useCurrentUser();
   const { data: courses, isLoading: coursesLoading, error: coursesError, refetch } = useCourses();
   const { data: streaks, isLoading: streaksLoading } = useStreaks(90);
+  const { data: byokStatus } = useBYOKStatus();
 
   const firstName = user?.display_name?.split(' ')[0] ?? 'learner';
   const activeCourses = courses ?? [];
@@ -64,6 +67,12 @@ export function DashboardPage() {
             </Button>
           </Link>
         </div>
+
+        {byokStatus && !byokStatus.setup_complete && (
+          <BYOKOnboardingBanner status={byokStatus} compact />
+        )}
+
+        <RotationReminderBanner />
 
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_352px] gap-6 xl:gap-8 items-start">
           <div className="min-w-0 space-y-5">

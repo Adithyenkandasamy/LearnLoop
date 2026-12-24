@@ -97,3 +97,24 @@ class AssistantRole(StrEnum):
 class FreezeReason(StrEnum):
     AUTO_MISSED_DAY = "auto_missed_day"
     MANUAL = "manual"
+
+
+class CredentialType(StrEnum):
+    LLM = "llm"
+    YOUTUBE = "youtube"
+
+
+class ValidationStatus(StrEnum):
+    PENDING = "pending"
+    VALID = "valid"
+    INVALID = "invalid"
+    QUOTA_EXCEEDED = "quota_exceeded"
+    API_NOT_ENABLED = "api_not_enabled"
+    ERROR = "error"
+
+
+class UsageStatus(StrEnum):
+    SUCCESS = "success"
+    ERROR = "error"
+    RATE_LIMITED = "rate_limited"
+    AUTH_FAILED = "auth_failed"

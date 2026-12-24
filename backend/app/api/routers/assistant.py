@@ -37,8 +37,8 @@ from app.services.assistant.service import (
     parse_timestamp_citations,
     slice_transcript_for_lesson,
 )
+from app.services.byok.service import BYOKService
 from app.services.llm.provider import LLMError, MissingApiKeyError
-from app.services.llm.registry import create_llm_provider_from_settings
 from app.services.transcripts.provider import TranscriptData, TranscriptSegment
 
 logger = logging.getLogger(__name__)
@@ -106,17 +106,12 @@ async def send_assistant_message(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> EventSourceResponse:
-    """Stream a grounded assistant answer via SSE with parsed timestamp citations."""
-    active_key = settings.active_llm_api_key
-    required_env = (
-        "GEMINI_API_KEY" if settings.llm_provider == "gemini" else "ANTHROPIC_API_KEY"
-    )
-    if not active_key or not active_key.strip():
-        raise ServiceDisabledError(
-            f"{required_env} is not configured for LLM_PROVIDER={settings.llm_provider}. "
-            f"Set {required_env} to use the AI study assistant.",
-            code="llm_api_key_missing",
-        )
+    """Stream a grounded assistant answer via SSE using the caller's BYOK LLM provider."""
+    byok_service = BYOKService(db, settings=settings)
+    try:
+        llm = byok_service.resolve_llm_provider(user.id, operation="assistant")
+    except MissingApiKeyError as exc:
+        raise ServiceDisabledError(exc.message, code=exc.code) from exc
 
     lesson = LessonRepository(db).get_or_raise(user.id, lesson_id)
     course = CourseRepository(db).get_or_raise(user.id, lesson.course_id)
@@ -200,11 +195,6 @@ async def send_assistant_message(
         course_outline=outline,
         conversation_history=history,  # type: ignore[arg-type]
     )
-
-    try:
-        llm = create_llm_provider_from_settings(settings)
-    except MissingApiKeyError as exc:
-        raise ServiceDisabledError(exc.message, code=exc.code) from exc
 
     service = CourseAssistantService(llm)
 

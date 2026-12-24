@@ -38,14 +38,27 @@ def health_config(
         db.execute(text("SELECT 1"))
     except Exception:
         db_ok = False
-    gemini_ok = bool(settings.gemini_api_key and settings.gemini_api_key.strip())
-    anthropic_ok = bool(settings.anthropic_api_key and settings.anthropic_api_key.strip())
+    platform_enabled = settings.platform_api_keys_enabled
+    gemini_ok = platform_enabled and bool(
+        settings.gemini_api_key and settings.gemini_api_key.strip()
+    )
+    anthropic_ok = platform_enabled and bool(
+        settings.anthropic_api_key and settings.anthropic_api_key.strip()
+    )
+    youtube_ok = platform_enabled and bool(
+        settings.youtube_api_key and settings.youtube_api_key.strip()
+    )
     llm_ok = gemini_ok if settings.llm_provider == "gemini" else anthropic_ok
     return {
         "app_name": settings.app_name,
         "environment": settings.environment,
         "database": "connected" if db_ok else "unavailable",
         "database_dialect": "sqlite" if settings.is_sqlite else "postgresql",
+        "byok_only": True,
+        "platform_api_keys_enabled": platform_enabled,
+        "encryption_configured": bool(
+            settings.byok_encryption_key and settings.byok_encryption_key.strip()
+        ),
         "integrations": {
             "llm_provider": settings.llm_provider,
             "llm_configured": llm_ok,
@@ -53,10 +66,10 @@ def health_config(
             "gemini_model": settings.gemini_model,
             "anthropic_configured": anthropic_ok,
             "anthropic_model": settings.anthropic_model,
-            "youtube_configured": bool(
-                settings.youtube_api_key and settings.youtube_api_key.strip()
-            ),
+            "youtube_configured": youtube_ok,
             "unofficial_transcripts_enabled": settings.enable_unofficial_transcripts,
+            "byok_only": True,
+            "platform_api_keys_enabled": platform_enabled,
         },
         "rate_limit_backend": (
             "redis"

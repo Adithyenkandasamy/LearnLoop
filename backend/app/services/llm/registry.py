@@ -7,7 +7,7 @@ from typing import Any, Protocol
 
 from app.services.llm.claude import ClaudeLLMProvider
 from app.services.llm.gemini import GeminiLLMProvider
-from app.services.llm.provider import LLMProvider
+from app.services.llm.provider import LLMError, LLMProvider
 
 ProviderFactory = Callable[..., LLMProvider]
 
@@ -64,7 +64,20 @@ def create_llm_provider_from_settings(
     provider_override: str | None = None,
     timeout_seconds: float = 60.0,
 ) -> LLMProvider:
-    """Create the configured LLM provider (`gemini` or `claude`) from app Settings."""
+    """Create a platform-key LLM provider from app Settings.
+
+    Strictly gated behind ``PLATFORM_API_KEYS_ENABLED=true``. All production user
+    processing must resolve credentials via ``app.services.byok.BYOKService``.
+    """
+    if not bool(getattr(settings, "platform_api_keys_enabled", False)):
+        err = LLMError(
+            "Platform API keys are disabled (PLATFORM_API_KEYS_ENABLED=false). "
+            "Use BYOKService to resolve per-user credentials."
+        )
+        err.code = "byok_llm_required"
+        err.http_status = 403
+        raise err
+
     selected = (provider_override or settings.llm_provider).strip().lower()
     if selected == "gemini":
         return get_llm_provider(

@@ -99,8 +99,9 @@ def test_health_config_never_leaks_secrets(
     assert settings.anthropic_api_key not in body
     assert settings.youtube_api_key not in body
     assert settings.jwt_secret not in body
-    assert cfg.json()["integrations"]["anthropic_configured"] is True
-    assert cfg.json()["integrations"]["youtube_configured"] is True
+    assert cfg.json()["platform_api_keys_enabled"] is False
+    assert cfg.json()["integrations"]["anthropic_configured"] is False
+    assert cfg.json()["integrations"]["youtube_configured"] is False
 
 
 def test_signup_invalid_timezone_and_login_flow(

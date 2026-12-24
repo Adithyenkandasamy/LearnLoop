@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Search } from 'lucide-react';
 import { AppShell } from '@/components/layout';
 import { Button, Card, Input } from '@/components/ui';
+import { BYOKOnboardingBanner } from '@/features/byok/BYOKOnboardingBanner';
 import { resolveFriendlyError } from '@/features/course-new/jobErrors';
 import { JobProgressStepper } from '@/features/course-new/JobProgressStepper';
 import { PreviewCard } from '@/features/course-new/PreviewCard';
@@ -19,6 +20,7 @@ import {
 } from '@/features/course-new/WizardStepIndicator';
 import {
   extractApiErrorMessage,
+  useBYOKStatus,
   useCreateCourse,
   useCurrentUser,
   useJobProgress,
@@ -36,6 +38,7 @@ export function NewCoursePage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { data: user } = useCurrentUser();
+  const { data: byokStatus } = useBYOKStatus();
 
   const [step, setStep] = useState<WizardStep>('url');
   const [url, setUrl] = useState(params.get('url') ?? '');
@@ -140,7 +143,11 @@ export function NewCoursePage() {
           <WizardStepIndicator current={step} />
         </header>
 
-        {step === 'url' && (
+        {byokStatus && !byokStatus.setup_complete && (
+          <BYOKOnboardingBanner status={byokStatus} />
+        )}
+
+        {step === 'url' && !(byokStatus && !byokStatus.setup_complete) && (
           <div className="space-y-4 sm:space-y-5 min-w-0">
             <Card variant="surface" className="p-4 sm:p-5 space-y-4">
               <form onSubmit={handlePreview} className="space-y-3">

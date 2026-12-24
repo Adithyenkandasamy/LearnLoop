@@ -12,6 +12,7 @@ import { CourseOverviewPage } from '@/pages/CourseOverviewPage';
 import { CoursePlayerPage } from '@/pages/CoursePlayerPage';
 import { AnalyticsPage } from '@/pages/AnalyticsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { ApiProvidersPage } from '@/pages/ApiProvidersPage';
 
 export function App() {
   return (
@@ -72,6 +73,14 @@ export function App() {
         element={
           <ProtectedRoute>
             <SettingsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/settings/api-providers"
+        element={
+          <ProtectedRoute>
+            <ApiProvidersPage />
           </ProtectedRoute>
         }
       />

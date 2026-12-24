@@ -12,10 +12,12 @@ from uuid import UUID, uuid4
 import app.models  # noqa: F401
 import pytest
 from app.core.config import Settings, get_settings
+from app.core.crypto import generate_encryption_key
 from app.core.db import Base, create_db_engine, get_db, get_sessionmaker
 from app.core.rate_limit import limiter
 from app.main import create_app
-from app.models.enums import CourseStatus, JobStatus
+from app.models.enums import CourseStatus, CredentialType, JobStatus, ValidationStatus
+from app.services.byok.service import BYOKService
 from app.services.llm.provider import LLMProvider, LLMResult, TokenUsage
 from app.services.pipeline.types import (
     ChunkOutline,
@@ -150,7 +152,7 @@ class RecordingVideoLLM(LLMProvider):
 
 
 @pytest.fixture()
-def api_env(tmp_path: Path) -> Generator[tuple[TestClient, sessionmaker[Session]]]:
+def api_env(tmp_path: Path) -> Generator[tuple[TestClient, sessionmaker[Session], Settings]]:
     settings = Settings(
         environment="test",
         database_url=f"sqlite:///{(tmp_path / 'start_point.db').as_posix()}",
@@ -159,6 +161,9 @@ def api_env(tmp_path: Path) -> Generator[tuple[TestClient, sessionmaker[Session]
         llm_provider="gemini",
         gemini_api_key=None,
         youtube_api_key=None,
+        byok_encryption_key=generate_encryption_key(),
+        byok_enforce_setup=True,
+        platform_api_keys_enabled=False,
         rate_limit_default="500/minute",
         rate_limit_auth="100/minute",
         rate_limit_ai="100/minute",
@@ -180,13 +185,58 @@ def api_env(tmp_path: Path) -> Generator[tuple[TestClient, sessionmaker[Session]
     limiter.reset()
 
     with TestClient(app) as client:
-        yield client, factory
+        yield client, factory, settings
 
     app.dependency_overrides.clear()
     engine.dispose()
 
 
-def _signup_hdr(client: TestClient) -> dict[str, str]:
+def _seed_valid_byok(
+    factory: sessionmaker[Session],
+    settings: Settings,
+    user_id: UUID,
+) -> None:
+    """Seed valid encrypted YouTube + Gemini + Groq BYOK credentials for test user."""
+    with factory() as db:
+        service = BYOKService(db, settings=settings)
+        service.upsert_credential(
+            user_id,
+            provider="youtube",
+            credential_type=CredentialType.YOUTUBE,
+            api_key="yt-test-key-start-point-12345678",
+        )
+        yt = service.creds.get_active_youtube(user_id)
+        assert yt is not None
+        yt.validation_status = ValidationStatus.VALID
+
+        gemini = service.upsert_credential(
+            user_id,
+            provider="gemini",
+            credential_type=CredentialType.LLM,
+            api_key="gm-test-key-start-point-12345678",
+        )
+        gemini.validation_status = ValidationStatus.VALID
+
+        groq = service.upsert_credential(
+            user_id,
+            provider="groq",
+            credential_type=CredentialType.LLM,
+            api_key="gq-test-key-start-point-12345678",
+        )
+        groq.validation_status = ValidationStatus.VALID
+
+        service.update_ai_config(
+            user_id,
+            primary_provider_id=gemini.id,
+            backup_provider_id=groq.id,
+            primary_model="gemini-3.5-flash-lite",
+            backup_model="llama-3.3-70b-versatile",
+            fallback_enabled=True,
+        )
+        db.commit()
+
+
+def _signup_hdr(client: TestClient) -> tuple[dict[str, str], UUID]:
     resp = client.post(
         "/api/v1/auth/signup",
         json={
@@ -197,7 +247,8 @@ def _signup_hdr(client: TestClient) -> dict[str, str]:
         },
     )
     assert resp.status_code == 201
-    return {"Authorization": f"Bearer {resp.json()['access_token']}"}
+    data = resp.json()
+    return {"Authorization": f"Bearer {data['access_token']}"}, UUID(data["user"]["id"])
 
 
 @pytest.mark.parametrize(
@@ -275,10 +326,11 @@ def test_mid_topic_start_and_relative_timestamp_shift() -> None:
 
 
 def test_api_validation_workflow_and_backward_compatibility(
-    api_env: tuple[TestClient, sessionmaker[Session]],
+    api_env: tuple[TestClient, sessionmaker[Session], Settings],
 ) -> None:
-    client, factory = api_env
-    hdr = _signup_hdr(client)
+    client, factory, settings = api_env
+    hdr, user_id = _signup_hdr(client)
+    _seed_valid_byok(factory, settings, user_id)
     meta = VideoMetadata(
         video_id="aircAruvnKk",
         title="Long Systems Lecture",
@@ -287,7 +339,10 @@ def test_api_validation_workflow_and_backward_compatibility(
         duration_seconds=10800,
     )
 
-    with patch("app.api.routers.courses.YouTubeClient.get_video", new=AsyncMock(return_value=meta)):
+    with patch(
+        "app.services.youtube.client.YouTubeClient.get_video",
+        new=AsyncMock(return_value=meta),
+    ):
         # Negative start_time_seconds -> 422
         neg = client.post(
             "/api/v1/courses",
@@ -349,7 +404,7 @@ def test_api_validation_workflow_and_backward_compatibility(
         items=[PlaylistItemMetadata(video_id="aircAruvnKk", title="Ch 1", position=0)],
     )
     with patch(
-        "app.api.routers.courses.YouTubeClient.get_playlist",
+        "app.services.youtube.client.YouTubeClient.get_playlist",
         new=AsyncMock(return_value=p_meta),
     ):
         pl_bad = client.post(

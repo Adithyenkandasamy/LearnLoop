@@ -14,6 +14,7 @@ from app.services.llm import (
     DEFAULT_GEMINI_MODEL,
     ClaudeLLMProvider,
     GeminiLLMProvider,
+    LLMError,
     LLMOutputParseError,
     LLMProviderError,
     MissingApiKeyError,
@@ -100,6 +101,7 @@ def test_registry_and_settings_provider_switching() -> None:
     assert isinstance(get_llm_provider("claude", api_key="k"), ClaudeLLMProvider)
 
     settings = SimpleNamespace(
+        platform_api_keys_enabled=True,
         llm_provider="gemini",
         gemini_api_key="g-key",
         gemini_model="gemini-3.5-flash-lite",
@@ -116,6 +118,19 @@ def test_registry_and_settings_provider_switching() -> None:
 
     with pytest.raises(ValueError, match="Unknown LLM provider"):
         create_llm_provider_from_settings(settings, provider_override="invalid")
+
+    disabled_settings = SimpleNamespace(
+        platform_api_keys_enabled=False,
+        llm_provider="gemini",
+        gemini_api_key="g-key",
+        gemini_model="gemini-3.5-flash-lite",
+        anthropic_api_key="a-key",
+        anthropic_model=DEFAULT_CLAUDE_MODEL,
+    )
+    with pytest.raises(LLMError) as exc_info:
+        create_llm_provider_from_settings(disabled_settings)
+    assert exc_info.value.code == "byok_llm_required"
+    assert exc_info.value.http_status == 403
 
 
 @pytest.mark.asyncio
@@ -474,6 +489,22 @@ async def test_gemini_video_specific_error_codes_and_redaction(
 def test_registry_accepts_literal_settings_without_cast() -> None:
     from app.core.config import Settings
 
-    s = Settings(llm_provider="gemini", gemini_api_key="test-k", _env_file=None)  # type: ignore[call-arg]
+    s = Settings(
+        llm_provider="gemini",
+        gemini_api_key="test-k",
+        platform_api_keys_enabled=True,
+        _env_file=None,  # type: ignore[call-arg]
+    )
     provider = create_llm_provider_from_settings(s)
     assert isinstance(provider, GeminiLLMProvider)
+
+    byok_only = Settings(
+        llm_provider="gemini",
+        gemini_api_key="test-k",
+        platform_api_keys_enabled=False,
+        _env_file=None,  # type: ignore[call-arg]
+    )
+    with pytest.raises(LLMError) as exc_info:
+        create_llm_provider_from_settings(byok_only)
+    assert exc_info.value.code == "byok_llm_required"
+    assert exc_info.value.http_status == 403

@@ -16,6 +16,7 @@ from app.api.routers import (
     analytics,
     assistant,
     auth,
+    byok,
     courses,
     health,
     jobs,
@@ -28,6 +29,7 @@ from app.api.routers import (
     streaks,
 )
 from app.core.config import Settings, get_settings
+from app.core.crypto import validate_master_key_on_startup
 from app.core.db import configure_session_local
 from app.core.errors import AppError
 from app.core.rate_limit import limiter
@@ -39,10 +41,13 @@ logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Prevent httpx from logging full request URLs containing API key query parameters.
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("httpx2").setLevel(logging.WARNING)
+    cfg: Settings = getattr(app.state, "settings", None) or get_settings()
+    if cfg.is_production:
+        validate_master_key_on_startup(cfg)
     configure_session_local()
     yield
 
@@ -94,6 +99,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=_lifespan,
     )
 
+    app.state.settings = cfg
     app.state.limiter = limiter
 
     app.add_middleware(_SecurityHeadersMiddleware)
@@ -179,6 +185,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     api_v1_routers = [
         auth.router,
+        byok.router,
         profile.router,
         courses.router,
         jobs.router,

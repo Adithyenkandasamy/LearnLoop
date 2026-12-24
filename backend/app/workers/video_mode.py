@@ -50,7 +50,7 @@ from app.services.transcripts.fallback import (
     attempt_video_content_fallback,
 )
 from app.services.transcripts.provider import TranscriptData, TranscriptError, TranscriptProvider
-from app.services.youtube.client import YouTubeClient, YouTubeError
+from app.services.youtube.client import YouTubeError
 from app.services.youtube.url_parser import VideoChapter
 
 logger = logging.getLogger(__name__)
@@ -410,6 +410,14 @@ def resolve_video_llm(llm_factory: Callable[[], LLMProvider] | None) -> VideoCap
         return candidate
 
     settings = get_settings()
+    if not settings.platform_api_keys_enabled:
+        err = LLMError(
+            "No user LLM API key is configured for this job. "
+            "Configure and validate your own LLM provider key in API Provider Settings."
+        )
+        err.code = "byok_llm_required"
+        err.http_status = 403
+        raise err
     if settings.llm_provider != "gemini":
         err = LLMError(
             f"Native transcript-free YouTube video analysis requires LLM_PROVIDER=gemini "
@@ -481,6 +489,8 @@ async def run_gemini_video_course(
     inter_video_delay_seconds: float = 0.0,
     transcript_provider: TranscriptProvider | None = None,
     audio_transcriber: AudioTranscriber | None = None,
+    youtube_client: Any | None = None,
+    user_gemini_api_key: str | None = None,
 ) -> list[tuple[UUID, PipelineResult]]:
     """Analyze every video in playlist order with per-video checkpoint/resume."""
     state: dict[str, Any] = dict(initial_checkpoint)
@@ -532,43 +542,38 @@ async def run_gemini_video_course(
             video = VideoRepository(v_db).get_by_id(user_id, vid)
             if video is None:
                 continue
-            if video.duration_seconds == 0:
-                settings = get_settings()
-                if settings.youtube_api_key and settings.youtube_api_key.strip():
-                    _persist_state(
-                        "fetching_metadata",
-                        max(5, int((idx / total) * 90)),
-                        f"Fetching metadata for '{video.title}'...",
+            if video.duration_seconds == 0 and youtube_client is not None:
+                _persist_state(
+                    "fetching_metadata",
+                    max(5, int((idx / total) * 90)),
+                    f"Fetching metadata for '{video.title}'...",
+                )
+                try:
+                    yt_meta = await youtube_client.get_video(video.youtube_video_id)
+                except YouTubeError as exc:
+                    logger.warning(
+                        "Job %s could not refresh YouTube metadata for %s (%s): %s",
+                        job_id,
+                        video.youtube_video_id,
+                        exc.code,
+                        exc.message,
                     )
-                    try:
-                        yt_meta = await YouTubeClient(
-                            api_key=settings.youtube_api_key,
-                            timeout=15.0,
-                        ).get_video(video.youtube_video_id)
-                    except YouTubeError as exc:
-                        logger.warning(
-                            "Job %s could not refresh YouTube metadata for %s (%s): %s",
-                            job_id,
-                            video.youtube_video_id,
-                            exc.code,
-                            exc.message,
-                        )
-                        yt_meta = None
-                    if yt_meta is not None:
-                        video.duration_seconds = yt_meta.duration_seconds
-                        video.description = video.description or yt_meta.description or None
-                        if not video.chapters and yt_meta.chapters:
-                            video.chapters = [
-                                {
-                                    "index": ch.index,
-                                    "title": ch.title,
-                                    "start_seconds": ch.start_seconds,
-                                    "end_seconds": ch.end_seconds,
-                                }
-                                for ch in yt_meta.chapters
-                            ]
-                        v_db.commit()
-                        v_db.refresh(video)
+                    yt_meta = None
+                if yt_meta is not None:
+                    video.duration_seconds = yt_meta.duration_seconds
+                    video.description = video.description or yt_meta.description or None
+                    if not video.chapters and yt_meta.chapters:
+                        video.chapters = [
+                            {
+                                "index": ch.index,
+                                "title": ch.title,
+                                "start_seconds": ch.start_seconds,
+                                "end_seconds": ch.end_seconds,
+                            }
+                            for ch in yt_meta.chapters
+                        ]
+                    v_db.commit()
+                    v_db.refresh(video)
             resolved_dur = video.duration_seconds if video.duration_seconds > 0 else 600
             video_start = max(0, int(start_time_seconds)) if len(video_ids) == 1 else 0
             if video_start >= resolved_dur:
@@ -658,8 +663,8 @@ async def run_gemini_video_course(
                     unofficial_enabled=settings.enable_unofficial_transcripts,
                     transcript_provider=transcript_provider,
                     audio_transcriber=audio_transcriber,
-                    gemini_api_key=settings.gemini_api_key,
-                    gemini_model=settings.gemini_model,
+                    gemini_api_key=user_gemini_api_key,
+                    gemini_model=getattr(llm, "model_name", settings.gemini_model),
                 )
             except TranscriptError as fb_exc:
                 combined = LLMProviderError(fb_exc.message)

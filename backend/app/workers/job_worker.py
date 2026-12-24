@@ -20,14 +20,16 @@ from app.core.db import get_engine, get_sessionmaker
 from app.models.course import Transcript, Video
 from app.models.enums import CourseStatus, JobStage, JobStatus
 from app.models.schedule import ProcessingJob
+from app.providers.youtube import YouTubeProvider
 from app.repositories.course import (
     CourseRepository,
     CourseVideoRepository,
     TranscriptRepository,
     VideoRepository,
 )
+from app.services.byok.rotation import process_due_rotation_reminders
+from app.services.byok.service import BYOKService
 from app.services.llm.provider import LLMError, LLMProvider
-from app.services.llm.registry import create_llm_provider_from_settings
 from app.services.pipeline.runner import PipelineRunner
 from app.services.pipeline.types import PipelineCheckpoint, PipelineResult
 from app.services.transcripts.fallback import slice_transcript_from_start
@@ -36,7 +38,6 @@ from app.services.youtube.client import YouTubeError
 from app.workers.video_mode import (
     build_video_chapters,
     persist_course_results,
-    resolve_video_llm,
     run_gemini_video_course,
 )
 
@@ -64,14 +65,44 @@ class WorkerConfig:
     max_attempts: int = 3
     stale_after_seconds: int = 300
     inter_video_delay_seconds: float = 1.0
+    rotation_check_interval_seconds: float = 3600.0
 
 
 LLMFactory = Callable[[], LLMProvider]
 
 
-def _default_llm_factory() -> LLMProvider:
-    settings = get_settings()
-    return create_llm_provider_from_settings(settings)
+def _resolve_user_byok_llm(
+    factory: sessionmaker[Session],
+    user_id: UUID,
+    job_id: UUID,
+    operation: str,
+) -> LLMProvider:
+    """Load and decrypt the job owner's BYOK LLM credentials fresh at execution time."""
+    with factory() as byok_db:
+        return BYOKService(byok_db).resolve_llm_provider(
+            user_id,
+            job_id=job_id,
+            operation=operation,
+            session_factory=factory,
+        )
+
+
+def _resolve_user_youtube_and_gemini(
+    factory: sessionmaker[Session],
+    user_id: UUID,
+) -> tuple[YouTubeProvider | None, str | None]:
+    """Load job owner's optional YouTube metadata client and Gemini audio-fallback key."""
+    with factory() as byok_db:
+        service = BYOKService(byok_db)
+        yt_provider: YouTubeProvider | None
+        try:
+            yt_provider = service.resolve_youtube_provider(user_id)
+        except Exception:
+            yt_provider = None
+        gemini_key = service.resolve_gemini_key_for_user(user_id)
+        if yt_provider is not None:
+            byok_db.commit()
+        return yt_provider, gemini_key
 
 
 def _transcript_model_to_data(row: Transcript) -> TranscriptData:
@@ -138,7 +169,6 @@ async def run_job(
 ) -> ProcessingJob | None:
     """Execute or resume a single processing job (transcript or native Gemini video mode)."""
     factory = session_factory or get_sessionmaker()
-    make_llm = llm_factory or _default_llm_factory
 
     with factory() as db:
         now = datetime.now(UTC)
@@ -286,7 +316,20 @@ async def run_job(
             start_time_seconds,
         )
         try:
-            video_llm = resolve_video_llm(llm_factory)
+            if llm_factory is not None:
+                video_llm_raw = llm_factory()
+                if not hasattr(video_llm_raw, "generate_structured_from_video"):
+                    raise LLMError(
+                        "Configured LLM provider does not support native YouTube video analysis. "
+                        "Select Google Gemini in Settings -> API Providers, or upload a transcript."
+                    )
+                video_llm = video_llm_raw
+                yt_provider: YouTubeProvider | None = None
+                user_gemini_key: str | None = None
+            else:
+                video_llm = _resolve_user_byok_llm(factory, user_id, job_id, "video_analysis")
+                yt_provider, user_gemini_key = _resolve_user_youtube_and_gemini(factory, user_id)
+
             ordered_results = await run_gemini_video_course(
                 factory=factory,
                 job_id=job_id,
@@ -299,6 +342,8 @@ async def run_job(
                 start_time_seconds=start_time_seconds,
                 llm=video_llm,
                 inter_video_delay_seconds=inter_video_delay_seconds,
+                youtube_client=yt_provider,
+                user_gemini_api_key=user_gemini_key,
             )
         except TimeoutError as exc:
             logger.warning("Video processing job %s timed out: %s", job_id, exc)
@@ -317,6 +362,17 @@ async def run_job(
             )
             return _mark_job_failed(factory, job_id, user_id, course_id, exc.code, exc.message)
         except Exception as exc:
+            err_code = getattr(exc, "code", None)
+            if isinstance(err_code, str) and err_code.startswith("byok_"):
+                logger.warning("Video job %s blocked by BYOK (%s)", job_id, err_code)
+                return _mark_job_failed(
+                    factory,
+                    job_id,
+                    user_id,
+                    course_id,
+                    err_code,
+                    getattr(exc, "message", str(exc)),
+                )
             logger.exception("Video processing job %s failed unexpectedly", job_id)
             return _mark_job_failed(
                 factory, job_id, user_id, course_id, "pipeline_error", str(exc)
@@ -340,7 +396,11 @@ async def run_job(
                 cp_db.commit()
 
         try:
-            llm = make_llm()
+            llm = (
+                llm_factory()
+                if llm_factory is not None
+                else _resolve_user_byok_llm(factory, user_id, job_id, "transcript_pipeline")
+            )
             runner = PipelineRunner(llm, on_stage_complete=_save_checkpoint)
             single_res = await runner.run(
                 video_id=video_yt_id,
@@ -354,6 +414,17 @@ async def run_job(
         except (LLMError, YouTubeError) as exc:
             return _mark_job_failed(factory, job_id, user_id, course_id, exc.code, exc.message)
         except Exception as exc:
+            err_code = getattr(exc, "code", None)
+            if isinstance(err_code, str) and err_code.startswith("byok_"):
+                logger.warning("Transcript job %s blocked by BYOK (%s)", job_id, err_code)
+                return _mark_job_failed(
+                    factory,
+                    job_id,
+                    user_id,
+                    course_id,
+                    err_code,
+                    getattr(exc, "message", str(exc)),
+                )
             logger.exception("Processing job %s failed unexpectedly", job_id)
             return _mark_job_failed(
                 factory, job_id, user_id, course_id, "pipeline_error", str(exc)
@@ -386,6 +457,19 @@ async def run_job(
             done_job.progress_pct = 100
             done_job.message = "Course processing completed."
             done_job.completed_at = datetime.now(UTC)
+            active_llm_ref = video_llm if transcript_data is None else llm
+            prov_used = getattr(active_llm_ref, "last_provider_used", None)
+            model_used = getattr(active_llm_ref, "last_model_used", None)
+            fb_used = getattr(active_llm_ref, "last_used_fallback", None)
+            if prov_used or model_used:
+                cp_final = dict(done_job.checkpoint_data or {})
+                if prov_used:
+                    cp_final["provider_used"] = prov_used
+                if model_used:
+                    cp_final["model_used"] = model_used
+                if fb_used is not None:
+                    cp_final["used_fallback"] = bool(fb_used)
+                done_job.checkpoint_data = cp_final
             done_db.commit()
             done_db.refresh(done_job)
             logger.info(
@@ -451,6 +535,13 @@ async def process_next_queued_job(
     )
 
 
+def _run_rotation_reminders_safely(factory: sessionmaker[Session]) -> None:
+    try:
+        process_due_rotation_reminders(factory)
+    except Exception:
+        logger.exception("API key rotation reminder sweep failed; continuing worker loop.")
+
+
 async def run_worker_loop(
     stop_event: asyncio.Event | None = None,
     *,
@@ -462,7 +553,13 @@ async def run_worker_loop(
     cfg = config or WorkerConfig()
     factory = session_factory or get_sessionmaker()
     recover_stale_jobs(factory, config=cfg)
+    _run_rotation_reminders_safely(factory)
+    last_rotation_check = time.monotonic()
     while stop_event is None or not stop_event.is_set():
+        now_mono = time.monotonic()
+        if now_mono - last_rotation_check >= cfg.rotation_check_interval_seconds:
+            _run_rotation_reminders_safely(factory)
+            last_rotation_check = now_mono
         processed = await process_next_queued_job(
             session_factory=factory,
             llm_factory=llm_factory,

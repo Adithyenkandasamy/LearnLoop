@@ -2,12 +2,19 @@
 
 from app.models.auth import PasswordResetToken, RefreshToken, User, UserPreferences
 from app.models.base import JSONType, TimestampMixin, UUIDPrimaryKeyMixin
+from app.models.byok import (
+    AIUsageLog,
+    UserAIConfig,
+    UserNotification,
+    UserProviderCredential,
+)
 from app.models.course import Course, CourseVideo, Playlist, Transcript, Video
 from app.models.curriculum import Lesson, Subtopic, Topic
 from app.models.enums import (
     AssistantRole,
     CourseSourceType,
     CourseStatus,
+    CredentialType,
     FreezeReason,
     JobStage,
     JobStatus,
@@ -18,6 +25,8 @@ from app.models.enums import (
     ScheduleStatus,
     ThemePreference,
     TranscriptSource,
+    UsageStatus,
+    ValidationStatus,
 )
 from app.models.learning import (
     AssistantConversation,
@@ -42,6 +51,7 @@ from app.models.schedule import (
 )
 
 __all__ = [
+    "AIUsageLog",
     "AssistantConversation",
     "AssistantMessage",
     "AssistantRole",
@@ -49,6 +59,7 @@ __all__ = [
     "CourseSourceType",
     "CourseStatus",
     "CourseVideo",
+    "CredentialType",
     "DailyLearningSession",
     "FreezeReason",
     "JSONType",
@@ -80,8 +91,13 @@ __all__ = [
     "Transcript",
     "TranscriptSource",
     "UUIDPrimaryKeyMixin",
+    "UsageStatus",
     "User",
+    "UserAIConfig",
+    "UserNotification",
     "UserPreferences",
+    "UserProviderCredential",
+    "ValidationStatus",
     "Video",
     "VideoWatchProgress",
     "WatchInterval",

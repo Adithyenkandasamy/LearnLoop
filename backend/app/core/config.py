@@ -64,6 +64,10 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     anthropic_model: str = "claude-sonnet-4-6"
     youtube_api_key: str | None = None
+    byok_encryption_key: str | None = None
+    byok_enforce_setup: bool = True
+    platform_api_keys_enabled: bool = False
+    byok_rotation_reminder_days: int = Field(default=90, ge=1, le=3650)
 
     enable_unofficial_transcripts: bool = False
 
@@ -85,7 +89,13 @@ class Settings(BaseSettings):
             return value.strip().lower()
         return value
 
-    @field_validator("gemini_api_key", "anthropic_api_key", "youtube_api_key", mode="before")
+    @field_validator(
+        "gemini_api_key",
+        "anthropic_api_key",
+        "youtube_api_key",
+        "byok_encryption_key",
+        mode="before",
+    )
     @classmethod
     def _empty_key_to_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
