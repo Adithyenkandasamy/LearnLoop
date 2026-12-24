@@ -318,7 +318,9 @@ def test_aes_256_gcm_roundtrip_aad_binding_and_redaction() -> None:
 
 
 def test_custom_base_url_ssrf_guard() -> None:
-    norm, host = validate_custom_base_url("https://api.example.com/v1/", is_production=True)
+    public_addr = [(2, 1, 6, "", ("93.184.216.34", 443))]
+    with patch("app.providers.registry.socket.getaddrinfo", return_value=public_addr):
+        norm, host = validate_custom_base_url("https://api.example.com/v1/", is_production=True)
     assert norm == "https://api.example.com/v1"
     assert host == "https://api.example.com"
 

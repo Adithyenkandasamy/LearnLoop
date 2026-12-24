@@ -23,6 +23,7 @@ class OpenAIBYOKProvider(OpenAICompatibleBYOKProvider):
         base_url: str | None = None,
         timeout_seconds: float = 90.0,
         http_client: httpx.AsyncClient | None = None,
+        enforce_ssrf: bool = False,
     ) -> None:
         super().__init__(
             api_key,
@@ -32,4 +33,5 @@ class OpenAIBYOKProvider(OpenAICompatibleBYOKProvider):
             provider_label="OpenAI",
             timeout_seconds=timeout_seconds,
             http_client=http_client,
+            enforce_ssrf=enforce_ssrf,
         )

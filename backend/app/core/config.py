@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import parse_qs, urlparse
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -124,6 +125,10 @@ class Settings(BaseSettings):
         return self.environment == "production"
 
     @property
+    def is_restricted_env(self) -> bool:
+        return self.environment in ("production", "staging")
+
+    @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")
 
@@ -142,6 +147,36 @@ class Settings(BaseSettings):
                 raise ValueError("DEBUG must be false when ENVIRONMENT=production.")
             if not self.cookie_secure:
                 raise ValueError("COOKIE_SECURE must be true when ENVIRONMENT=production.")
+            if not self.is_sqlite:
+                redis_parsed = urlparse((self.redis_url or "").strip())
+                redis_host = (redis_parsed.hostname or "").lower()
+                if redis_parsed.scheme not in ("redis", "rediss") or redis_host in (
+                    "",
+                    "localhost",
+                    "127.0.0.1",
+                    "::1",
+                ):
+                    raise ValueError(
+                        "Production with PostgreSQL requires a non-local REDIS_URL "
+                        "(redis:// or rediss://) for distributed rate limiting."
+                    )
+
+        if self.is_restricted_env and not self.is_sqlite:
+            db_parsed = urlparse(self.database_url)
+            db_host = (db_parsed.hostname or "").lower()
+            if db_parsed.scheme.startswith("postgresql") and db_host not in (
+                "",
+                "localhost",
+                "127.0.0.1",
+                "::1",
+            ):
+                params = parse_qs(db_parsed.query)
+                sslmodes = {v.strip().lower() for v in params.get("sslmode", [])}
+                if not sslmodes.intersection({"require", "verify-ca", "verify-full"}):
+                    raise ValueError(
+                        "Non-local PostgreSQL connections in production/staging require "
+                        "sslmode=require, verify-ca, or verify-full."
+                    )
         return self
 
 

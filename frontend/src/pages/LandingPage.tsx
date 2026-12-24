@@ -54,14 +54,14 @@ export function LandingPage() {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            <ThemeToggle compact className="h-9 w-9 sm:h-10 sm:w-10" />
+            <ThemeToggle compact className="h-10 w-10 sm:h-11 sm:w-11" />
             <Link to="/login">
-              <Button variant="ghost" size="md" className="h-9 sm:h-10 px-2 sm:px-3.5 text-[12.5px] sm:text-[14px]">
+              <Button variant="ghost" size="md" className="h-10 sm:h-11 px-2.5 sm:px-3.5 text-[13px] sm:text-[14px]">
                 Log in
               </Button>
             </Link>
             <Link to="/signup">
-              <Button variant="primary" size="md" className="h-9 sm:h-10 px-2.5 sm:px-4 text-[12.5px] sm:text-[14px]">
+              <Button variant="primary" size="md" className="h-10 sm:h-11 px-3 sm:px-4 text-[13px] sm:text-[14px]">
                 Start learning
               </Button>
             </Link>

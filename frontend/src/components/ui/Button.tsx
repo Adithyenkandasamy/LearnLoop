@@ -16,11 +16,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: 'kl-btn-primary border border-transparent font-semibold',
   secondary:
-    'bg-surface-2 text-text border border-border font-medium hover:bg-surface-hover hover:border-border-strong active:bg-surface-hover active:scale-[0.98]',
+    'bg-surface-2 text-text border border-border-strong font-medium hover:bg-surface-3 active:bg-surface-3 active:scale-[0.98]',
   ghost:
-    'bg-transparent text-text-secondary border border-transparent font-medium hover:bg-surface-2 hover:text-text active:bg-surface-hover',
+    'bg-transparent text-text-secondary border border-transparent font-medium hover:bg-surface-2 hover:text-text active:bg-surface-3',
   danger:
-    'bg-danger-soft text-danger border border-danger/35 font-medium hover:bg-danger/20 hover:border-danger/55 active:bg-danger/25',
+    'bg-danger-soft text-danger border border-danger/40 font-medium hover:border-danger active:bg-danger/15',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -56,7 +56,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(
           'inline-flex items-center justify-center whitespace-nowrap select-none',
           'transition-[background-color,border-color,color,transform,box-shadow] duration-fast ease-paper',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
+          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-[3px]',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],

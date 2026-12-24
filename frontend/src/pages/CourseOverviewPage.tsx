@@ -18,6 +18,7 @@ import {
   useRetryJob,
   useUploadTranscriptFile,
 } from '@/hooks';
+import { computeOutlineDurationBreakdown } from '@/lib/courseProgress';
 import { formatDuration, formatTimeRange } from '@/lib/time';
 import { useUiStore } from '@/stores/uiStore';
 
@@ -64,6 +65,11 @@ export function CourseOverviewPage() {
   );
   const firstLessonId = topics[0]?.lessons?.[0]?.id ?? null;
   const completionPct = progress?.completion_pct ?? 0;
+  const outlineBreakdown = useMemo(
+    () => computeOutlineDurationBreakdown(topics),
+    [topics],
+  );
+  const { outlineDurationSeconds, remainingSeconds } = outlineBreakdown;
 
   const handleDelete = async () => {
     try {
@@ -100,10 +106,19 @@ export function CourseOverviewPage() {
     );
   }
 
+  const remainingLabel =
+    topics.length > 0 && outlineDurationSeconds > 0
+      ? (totalLessons > 0 && completedLessons >= totalLessons) || remainingSeconds === 0
+        ? '0 min left'
+        : `${formatDuration(remainingSeconds)} left to watch`
+      : null;
+
   const progressLabel =
     totalLessons > 0
-      ? `${completedLessons} of ${totalLessons} lessons completed`
-      : 'Course progress';
+      ? remainingLabel
+        ? `${completedLessons} of ${totalLessons} lessons completed · ${remainingLabel}`
+        : `${completedLessons} of ${totalLessons} lessons completed`
+      : remainingLabel ?? 'Course progress';
 
   return (
     <AppShell>

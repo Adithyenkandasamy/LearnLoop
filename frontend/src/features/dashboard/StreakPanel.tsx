@@ -59,7 +59,7 @@ export function StreakPanel({ summary }: { summary: StreakSummaryResponseDTO }) 
             <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-muted">
               Streak
             </p>
-            <p className="font-serif text-[26px] leading-none font-medium tabular-nums text-text">
+            <p className="font-serif text-[26px] leading-none font-medium tabular-nums text-streak-text">
               {summary.current_streak} {summary.current_streak === 1 ? 'day' : 'days'}
             </p>
           </div>
@@ -117,7 +117,7 @@ export function StreakPanel({ summary }: { summary: StreakSummaryResponseDTO }) 
                   : cell.frozen
                     ? 'border-dashed border-border-strong bg-surface-2 text-text-muted'
                     : 'border-border bg-bg text-text-muted',
-                cell.is_today && 'ring-2 ring-accent ring-offset-1 ring-offset-surface-1',
+                cell.is_today && 'ring-2 ring-streak ring-offset-1 ring-offset-surface-1',
               )}
             >
               <span>{DAY_LABELS[idx] ?? '·'}</span>

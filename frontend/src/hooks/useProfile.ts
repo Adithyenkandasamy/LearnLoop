@@ -63,7 +63,7 @@ export function useUpdatePreferences() {
       qc.invalidateQueries({ queryKey: AUTH_KEYS.me });
       qc.invalidateQueries({ queryKey: PROFILE_KEYS.profile });
       qc.invalidateQueries({ queryKey: ['streaks'] });
-      if (prefs.theme) {
+      if (prefs.theme && prefs.theme !== useUiStore.getState().theme) {
         useUiStore.getState().setTheme(prefs.theme);
       }
     },

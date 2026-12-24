@@ -169,9 +169,13 @@ class YouTubeClient:
         url = f"{_API_BASE}/{path}"
         try:
             if self._http_client is not None:
-                response = await self._http_client.get(url, params=full_params)
+                response = await self._http_client.get(
+                    url, params=full_params, follow_redirects=False
+                )
             else:
-                async with httpx.AsyncClient(timeout=self._timeout) as client:
+                async with httpx.AsyncClient(
+                    timeout=self._timeout, follow_redirects=False
+                ) as client:
                     response = await client.get(url, params=full_params)
         except httpx.TimeoutException as exc:
             raise YouTubeTimeoutError(

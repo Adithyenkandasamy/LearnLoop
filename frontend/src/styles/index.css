@@ -6,8 +6,8 @@
 
 @layer base {
   html {
-    background-color: var(--bg);
-    color: var(--text);
+    background-color: var(--color-bg);
+    color: var(--color-text);
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-size: clamp(14px, 0.85rem + 0.1vw, 16px);
     line-height: 1.6;
@@ -16,18 +16,16 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    transition: background-color var(--dur-base) var(--ease), color var(--dur-base) var(--ease);
   }
 
   body {
     min-height: 100vh;
     min-height: 100dvh;
-    background-color: var(--bg);
-    color: var(--text);
+    background-color: var(--color-bg);
+    color: var(--color-text);
     font-size: 1rem;
     line-height: 1.6;
     overflow-x: clip;
-    transition: background-color var(--dur-base) var(--ease), color var(--dur-base) var(--ease);
   }
 
   img {
@@ -42,7 +40,7 @@
     line-height: 1.15;
     text-wrap: balance;
     letter-spacing: -0.015em;
-    color: var(--text);
+    color: var(--color-text);
   }
 
   h1 {
@@ -67,19 +65,19 @@
   }
 
   ::selection {
-    background-color: var(--accent-soft);
-    color: var(--text);
+    background-color: var(--color-accent-soft);
+    color: var(--color-text);
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
   }
 
   /* Subtle, consistent scrollbars that do not distort layout width */
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-color: var(--color-border-strong) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -92,13 +90,23 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background-color: var(--border-strong);
+    background-color: var(--color-border-strong);
     border-radius: 999px;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: var(--text-muted);
+    background-color: var(--color-text-muted);
   }
+}
+
+/* User-initiated theme crossfade (never runs on first paint) */
+html.kl-theme-transitioning,
+html.kl-theme-transitioning *,
+html.kl-theme-transitioning *::before,
+html.kl-theme-transitioning *::after {
+  transition-property: background-color, border-color, color, fill, stroke !important;
+  transition-duration: 240ms !important;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1) !important;
 }
 
 @layer utilities {
@@ -117,15 +125,13 @@
 
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-color: var(--color-border-strong) transparent;
   }
 
-  /* Subtle divider */
   .index-card-top {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--color-border);
   }
 
-  /* Quiet concept highlight underline (reserved for concept tags, never non-clickable headings) */
   .marker-underline {
     box-shadow: inset 0 -0.3em 0 var(--highlight-wash);
     box-decoration-break: clone;
@@ -134,107 +140,88 @@
     border-radius: 2px;
   }
 
-  /* Surface card elevation with crisp dark-mode inner highlight */
+  /* Elevated panel surface: single soft shadow, 1px hairline border, no neon glow */
   .kl-surface-card {
-    background-color: var(--surface);
-    border-color: var(--border);
-    box-shadow: var(--shadow-md), var(--inner-highlight);
+    background-color: var(--color-surface-1);
+    border-color: var(--color-border);
+    box-shadow: var(--shadow-md);
   }
 
   .kl-surface-card-interactive {
     transition:
-      border-color var(--dur-base) var(--ease),
-      box-shadow var(--dur-base) var(--ease),
-      background-color var(--dur-base) var(--ease);
+      border-color 150ms var(--ease),
+      background-color 150ms var(--ease);
   }
 
   .kl-surface-card-interactive:hover {
-    border-color: var(--border-strong);
-    box-shadow: var(--shadow-card-hover), var(--inner-highlight);
+    border-color: var(--color-border-strong);
   }
 
-  /* Today card focal accent treatment */
+  /* Today card: subtle ember border on surface-1, single soft shadow */
   .kl-today-card {
-    border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
-    box-shadow:
-      0 10px 28px -14px var(--accent-glow),
-      var(--shadow-md),
-      var(--inner-highlight);
+    background-color: var(--color-surface-1);
+    border-color: var(--color-accent-text);
+    box-shadow: var(--shadow-md);
   }
 
-  /* Primary button depth & soft glow */
+  /* Primary Start learning button: crisp ember fill, 2px hover lift, 0.98 press scale */
   .kl-btn-primary {
-    background-color: var(--button-bg);
-    color: var(--on-accent);
-    box-shadow: 0 8px 22px -8px var(--accent-glow), inset 0 1px 0 var(--btn-highlight);
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
     transition:
-      transform var(--dur-fast) var(--ease),
-      background-color var(--dur-fast) var(--ease),
-      box-shadow var(--dur-base) var(--ease);
+      transform 150ms var(--ease),
+      background-color 150ms var(--ease);
   }
 
   .kl-btn-primary:hover:not(:disabled) {
-    background-color: var(--button-hover);
-    transform: translateY(-1px);
-    box-shadow: 0 12px 26px -8px var(--accent-glow-hover), inset 0 1px 0 var(--btn-highlight-hover);
+    background-color: var(--color-accent-hover);
+    transform: translateY(-2px);
   }
 
   .kl-btn-primary:active:not(:disabled) {
+    background-color: var(--color-accent-pressed);
     transform: scale(0.98);
+    transition-duration: 100ms;
   }
 
   .kl-btn-primary .kl-btn-arrow {
-    transition: transform var(--dur-fast) var(--ease);
+    transition: transform 150ms var(--ease);
   }
 
   .kl-btn-primary:hover:not(:disabled) .kl-btn-arrow {
     transform: translateX(3px);
   }
 
-  /* Sticky navbar scrolled glass surface (activated past 8px scroll) */
+  /* Quiet sticky header surface on scroll (no heavy glass or neon glow) */
   .kl-nav-scrolled {
-    background-color: var(--nav-scrolled-bg);
-    backdrop-filter: blur(12px) saturate(135%);
-    -webkit-backdrop-filter: blur(12px) saturate(135%);
-    border-bottom-color: var(--border);
+    background-color: var(--color-bg);
+    border-bottom-color: var(--color-border);
   }
 
-  /* Hero ambient dot grid fading smoothly at the edges */
-  .kl-hero-dots {
-    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
-    background-size: 22px 22px;
-    -webkit-mask-image: radial-gradient(ellipse 68% 62% at 32% 40%, var(--text) 15%, transparent 78%);
-    mask-image: radial-gradient(ellipse 68% 62% at 32% 40%, var(--text) 15%, transparent 78%);
+  /* URL input focus: immediate 2px focus outline + 3px offset, 12% accent halo fades in over 150ms */
+  .kl-input-shell {
+    transition:
+      border-color 150ms var(--ease),
+      box-shadow 150ms var(--ease);
   }
 
-  /* Soft ambient glow behind the hero preview card */
-  .kl-hero-glow {
-    background: radial-gradient(circle, var(--glow-hero) 0%, transparent 66%);
+  .kl-input-shell:focus-within {
+    border-color: var(--color-focus);
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 4px var(--accent-halo);
+  }
+
+  .kl-input-shell-error:focus-within {
+    border-color: var(--color-danger);
+    outline: 2px solid var(--color-danger);
+    outline-offset: 3px;
+    box-shadow: none;
   }
 }
 
-/* ================= One-shot reveal & SVG stroke animations ================= */
-@keyframes kl-fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes kl-draw-underline {
-  from {
-    stroke-dashoffset: 320;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes kl-seg-fill {
+/* ================= One-shot Ember & Sage animations ================= */
+@keyframes kl-underline-draw {
   from {
     transform: scaleX(0);
   }
@@ -243,23 +230,29 @@
   }
 }
 
-/* Use backwards fill with opacity:1 baseline so elements never stay hidden if animations fail */
-.kl-reveal {
-  animation: kl-fade-up var(--dur-reveal) var(--ease) var(--kl-delay, 0ms) backwards;
+@keyframes kl-heat-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
-.kl-underline-path {
-  stroke-dasharray: 320;
-  stroke-dashoffset: 0;
-  animation: kl-draw-underline 850ms var(--ease) 360ms backwards;
-}
-
-.kl-seg-animate {
+/* Thin underline drawn once left-to-right over 400ms via scaleX without moving text */
+.kl-underline-scale {
   transform-origin: left center;
-  animation: kl-seg-fill var(--dur-reveal) var(--ease) var(--kl-delay, 0ms) backwards;
+  animation: kl-underline-draw 400ms var(--ease) backwards;
 }
 
-/* Signature GoalCelebration keyframes (no glow shadows) */
+/* Single newly-recorded heatmap cell fades in and scales 0.9 -> 1 over 240ms */
+.kl-heat-enter {
+  animation: kl-heat-pop 240ms var(--ease) backwards;
+}
+
+/* Signature GoalCelebration keyframes (no glow shadows, no looping) */
 @keyframes ll-ring-close {
   from {
     stroke-dashoffset: var(--ll-ring-start, 220);
@@ -271,12 +264,8 @@
 
 @keyframes ll-flame-ignite {
   0% {
-    transform: scale(0.85);
-    opacity: 0.5;
-  }
-  60% {
-    transform: scale(1.06);
-    opacity: 1;
+    transform: scale(0.9);
+    opacity: 0.6;
   }
   100% {
     transform: scale(1);
@@ -285,15 +274,15 @@
 }
 
 .ll-animate-ring-close {
-  animation: ll-ring-close var(--dur-celebrate) var(--ease) forwards;
+  animation: ll-ring-close 400ms var(--ease) forwards;
 }
 
 .ll-animate-flame-ignite {
   transform-origin: center bottom;
-  animation: ll-flame-ignite var(--dur-celebrate) var(--ease) forwards;
+  animation: ll-flame-ignite 400ms var(--ease) forwards;
 }
 
-/* Respect prefers-reduced-motion: show final states cleanly with no nonessential motion */
+/* Respect prefers-reduced-motion: apply state changes immediately, retain labels & focus cues */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -304,9 +293,8 @@
     scroll-behavior: auto !important;
   }
 
-  .kl-reveal,
-  .kl-underline-path,
-  .kl-seg-animate,
+  .kl-underline-scale,
+  .kl-heat-enter,
   .ll-animate-ring-close,
   .ll-animate-flame-ignite {
     animation: none !important;

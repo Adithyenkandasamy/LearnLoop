@@ -153,7 +153,7 @@ export function PreviewStrip() {
                   />
                 </div>
                 <div className="border-t border-border pt-3.5 flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-text">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-streak-text tabular-nums">
                     <FlameIcon size={18} />
                     {SAMPLE_COURSE_META.currentStreak}-day streak
                   </span>

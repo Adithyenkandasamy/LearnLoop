@@ -110,8 +110,10 @@ class AnthropicBYOKProvider(BaseBYOKLLMProvider):
             "anthropic-version": _ANTHROPIC_VERSION,
         }
         if self._http_client is not None:
-            return await self._http_client.get(url, headers=headers)
-        async with httpx.AsyncClient(timeout=min(self._timeout, 20.0)) as client:
+            return await self._http_client.get(url, headers=headers, follow_redirects=False)
+        async with httpx.AsyncClient(
+            timeout=min(self._timeout, 20.0), follow_redirects=False
+        ) as client:
             return await client.get(url, headers=headers)
 
     @staticmethod

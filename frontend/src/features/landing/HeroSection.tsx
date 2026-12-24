@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Link2 } from 'lucide-react';
 import { DayCard, LectureTape, LoopProgressRing, StreakHeatmap } from '@/components/learn';
@@ -41,50 +41,24 @@ export function HeroSection() {
   }
 
   return (
-    <section className="relative overflow-x-clip border-b border-border bg-bg isolate">
-      {/* Subtle ambient dot grid fading softly at the edges */}
-      <div className="kl-hero-dots pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
-      {/* Soft warm glow behind the preview card */}
-      <div
-        className="kl-hero-glow pointer-events-none absolute -right-32 top-0 -z-10 h-[640px] w-[640px] rounded-full opacity-90"
-        aria-hidden="true"
-      />
-
+    <section className="relative overflow-x-clip border-b border-border bg-bg">
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 xl:px-12 py-[clamp(2.5rem,6vh,5rem)]">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-16">
           {/* Left editorial column */}
           <div className="min-w-0 lg:col-span-6 flex flex-col gap-6">
-            <h1
-              className="kl-reveal font-serif text-[clamp(2.5rem,4.5vw,4.5rem)] font-normal leading-[1.03] tracking-[-0.025em] text-text"
-              style={{ '--kl-delay': '0ms' } as CSSProperties}
-            >
+            <h1 className="font-serif text-[clamp(2.5rem,4.5vw,4.5rem)] font-normal leading-[1.03] tracking-[-0.025em] text-text">
               Turn any YouTube lecture into a learning journey you{' '}
               <span className="relative inline-block whitespace-nowrap italic font-normal">
                 actually finish
-                <svg
-                  viewBox="0 0 260 14"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
+                <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-1 left-0 w-full h-[10px]"
-                  preserveAspectRatio="none"
-                >
-                  <path
-                    className="kl-underline-path"
-                    d="M2 10C62 4.5 154 3.2 258 8.2"
-                    stroke="var(--accent)"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                  className="kl-underline-scale pointer-events-none absolute -bottom-0.5 left-0 block h-[2.5px] w-full rounded-full bg-accent"
+                />
               </span>
               .
             </h1>
 
-            <p
-              className="kl-reveal max-w-[58ch] text-[clamp(0.975rem,0.25vw+0.92rem,1.0625rem)] leading-[1.65] text-text-secondary"
-              style={{ '--kl-delay': '80ms' } as CSSProperties}
-            >
+            <p className="max-w-[58ch] text-[clamp(0.975rem,0.25vw+0.92rem,1.0625rem)] leading-[1.65] text-text-secondary">
               Paste a YouTube video, choose your daily study time, and let AI transform hours of
               content into structured lessons.
             </p>
@@ -92,8 +66,7 @@ export function HeroSection() {
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="kl-reveal flex flex-col gap-3 pt-1 max-w-[58ch]"
-              style={{ '--kl-delay': '160ms' } as CSSProperties}
+              className="flex flex-col gap-3 pt-1 max-w-[58ch]"
             >
               <div className="flex flex-col sm:flex-row sm:items-start gap-2.5">
                 <Input
@@ -120,14 +93,11 @@ export function HeroSection() {
                 </Button>
               </div>
 
-              <div
-                className="kl-reveal flex flex-wrap items-center gap-x-5 gap-y-2 pt-0.5"
-                style={{ '--kl-delay': '240ms' } as CSSProperties}
-              >
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-0.5">
                 <button
                   type="button"
                   onClick={handleExploreClick}
-                  className="inline-flex items-center gap-1.5 rounded-sm text-[14px] font-medium text-text-muted hover:text-text transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm text-[14px] font-medium text-accent-text hover:underline underline-offset-4 transition-colors duration-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-[3px]"
                 >
                   Explore how it works
                 </button>
@@ -139,10 +109,7 @@ export function HeroSection() {
           </div>
 
           {/* Right cohesive sample-course preview */}
-          <div
-            className="kl-reveal min-w-0 lg:col-span-6"
-            style={{ '--kl-delay': '200ms' } as CSSProperties}
-          >
+          <div className="min-w-0 lg:col-span-6">
             <div className="rounded-card kl-surface-card border divide-y divide-border overflow-hidden min-w-0">
               <div className="p-5 flex items-center justify-between gap-4 min-w-0">
                 <div className="min-w-0 space-y-1.5">
@@ -197,7 +164,7 @@ export function HeroSection() {
                     <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-muted">
                       Streak
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[14px] font-semibold text-text tabular-nums">
+                    <span className="inline-flex items-center gap-1 text-[14px] font-semibold text-streak-text tabular-nums">
                       <FlameIcon size={16} />
                       {SAMPLE_COURSE_META.currentStreak}d
                     </span>

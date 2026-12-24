@@ -1,137 +1,116 @@
-/* Kramet Learn — Editorial Design System Tokens ("Paper" & "Ink & Ember")
+/* Kramet Learn — Ember & Sage Design System Tokens
  *
- * Light ("Paper") tokens apply on :root / :root.light.
- * Dark ("Ink & Ember") tokens apply on :root.dark (Tailwind darkMode: 'class').
- * First visit follows the OS prefers-color-scheme preference via index.html & uiStore.
+ * Daylight (:root, :root.light): warm paper, charcoal ink, ember next-step,
+ * sage completed, honey daily streak.
+ * Night (:root.dark): pine-tinted charcoal with elevated contrast.
  *
- * WCAG AA Contrast Notes (verified):
- * Light (:root):
- *   --text (#1C1915) on --bg (#F6F3EC): 16.0:1 | on --surface (#FFFDF8): 17.3:1
- *   --text-muted (#5C544B) on --bg: 6.7:1 | on --surface: 7.3:1
- *   --text-subtle (#6F665B) on --bg: 5.1:1 | on --surface: 5.5:1
- *   --accent-text (#A9391A) on --bg: 5.8:1 | on --surface: 6.3:1 | on --accent-soft (#FCE6DC): 5.1:1
- *   --on-accent (#FFF8F3) on --button-bg (#C4431D): 5.1:1
- *   --success (#2F6B55) on --surface: 6.0:1 | on --success-soft (#DCEBE3): 5.1:1
- *   --warning (#8A5A12) text alias note: --warning token matches brief (#B7791F); check contrast on badges.
- *
- * Dark (:root.dark):
- *   --text (#F3EDE4) on --bg (#0F0D0B): 16.6:1 | on --surface (#1A1714): 15.2:1
- *   --text-muted (#A39A8E) on --bg: 7.0:1 | on --surface: 6.4:1
- *   --text-subtle (#8F8679) on --bg: 5.4:1 | on --surface: 5.0:1
- *   --accent-text (#FF9A75) on --bg: 9.2:1 | on --surface: 8.4:1 | on --accent-soft: 7.5:1
- *   --on-accent (#1A0D07) on --button-bg (#FF6B3D): 6.9:1
- *   --success (#3FA37C) on --surface: 6.0:1 | on --success-soft: 5.1:1
+ * Persisted preference: localStorage["learnloop-ui"] ("light" | "dark" | "system").
+ * Applied pre-paint in index.html; system follows prefers-color-scheme.
  */
 
 :root,
 :root.light {
-  /* Core "Paper" tokens */
-  --bg: #F6F3EC;
-  --bg-subtle: #EFEAE0;
-  --surface: #FFFDF8;
-  --surface-2: #F3EEE4;
-  --surface-hover: #ECE6DA;
-  --border: #E6DFD2;
-  --border-strong: #D6CCBB;
-  --text: #1C1915;
-  --text-muted: #5C544B;
-  --text-subtle: #6F665B;
-  --accent: #DD4F24;
-  --accent-soft: #FCE6DC;
-  --accent-text: #A9391A;
-  --button-bg: #C4431D;
-  --button-hover: #A9391A;
-  --on-accent: #FFF8F3;
-  --success: #2F6B55;
-  --success-soft: #DCEBE3;
-  --warning: #B7791F;
-  --warning-soft: #F7EBD3;
-  --danger: #C2410C;
-  --progress-upcoming: #E9E3D7;
-  --heat-0: #EEE8DC;
-  --heat-1: #F8D3C2;
-  --heat-2: #F2A585;
-  --heat-3: #EA7A50;
-  --heat-4: #DD4F24;
-  --glow: rgba(221, 79, 36, 0.06);
-  --shadow-md: 0 1px 2px rgba(60, 40, 20, 0.05), 0 8px 24px -8px rgba(60, 40, 20, 0.12);
-  --inner-highlight: inset 0 0 0 transparent;
-  --ring: 0 0 0 3px rgba(221, 79, 36, 0.35);
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Canonical Ember & Sage tokens — Light */
+  --color-accent: #CE4A20;
+  --color-completed: #50775F;
+  --color-streak: #D99B46;
+  --color-text: #24231F;
+  --color-text-muted: #69665D;
+  --color-border: #E3DED3;
+  --color-bg: #F9F7F2;
+  --color-surface-1: #FFFFFF;
+  --color-bg-subtle: #F4F1EA;
+  --color-surface-2: #F1EEE6;
+  --color-surface-3: #EAE6DD;
+  --color-border-strong: #878278;
+  --color-text-secondary: #504F48;
+  --color-accent-hover: #B84019;
+  --color-accent-pressed: #A03614;
+  --color-on-accent: #FFFFFF;
+  --color-accent-soft: #FBEAE1;
+  --color-accent-text: #B23C16;
+  --color-focus: #B23C16;
+  --color-track: #EAE6DD;
+  --color-upcoming: #D9D5CA;
+  --color-sage: #D5E5D9;
+  --color-success: #39664D;
+  --color-success-soft: #E7F0E7;
+  --color-streak-text: #855411;
+  --color-warning: #865508;
+  --color-warning-soft: #FBF0D9;
+  --color-danger: #AD3237;
+  --color-danger-soft: #FCE8E8;
+  --heatmap-0: #EDEAE2;
+  --heatmap-1: #F7E4BD;
+  --heatmap-2: #EDC47F;
+  --heatmap-3: #D99B46;
+  --heatmap-4: #AC651B;
 
-  /* Supporting derived tokens (no raw colors in components) */
-  --dot: rgba(60, 40, 20, 0.13);
-  --glow-hero: rgba(221, 79, 36, 0.10);
-  --warning-text: #8A5A12;
-  --btn-highlight: rgba(255, 255, 255, 0.18);
-  --btn-highlight-hover: rgba(255, 255, 255, 0.24);
-  --accent-glow: rgba(196, 67, 29, 0.28);
-  --accent-glow-hover: rgba(169, 57, 26, 0.38);
-  --danger-soft: #FCE8E0;
-  --scrim: rgba(28, 25, 21, 0.42);
-  --shadow-overlay: 0 14px 36px rgba(60, 40, 20, 0.18);
-  --shadow-popover: 0 8px 24px rgba(60, 40, 20, 0.14);
-  --shadow-card-hover: 0 4px 12px rgba(60, 40, 20, 0.06), 0 14px 30px -10px rgba(60, 40, 20, 0.16);
-  --nav-scrolled-bg: rgba(246, 243, 236, 0.80);
+  /* Supporting derived tokens (no raw colors inside components) */
+  --shadow-md: 0 8px 24px rgb(36 35 31 / 8%);
+  --shadow-popover: 0 8px 24px rgb(36 35 31 / 12%);
+  --shadow-overlay: 0 12px 32px rgb(36 35 31 / 14%);
+  --inner-highlight: 0 0 0 transparent;
+  --accent-halo: rgb(206 74 32 / 12%);
+  --ring: 0 0 0 4px var(--accent-halo);
+  --scrim: rgb(36 35 31 / 42%);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  /* Canonical --color-* mappings used by Tailwind config */
-  --color-bg: var(--bg);
-  --color-bg-subtle: var(--bg-subtle);
-  --color-surface-1: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-surface-3: var(--surface-hover);
-  --color-border: var(--border);
-  --color-border-strong: var(--border-strong);
-  --color-text: var(--text);
-  --color-text-secondary: var(--text-muted);
-  --color-text-muted: var(--text-subtle);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--button-hover);
-  --color-accent-pressed: var(--accent-text);
-  --color-accent-soft: var(--accent-soft);
-  --color-on-accent: var(--on-accent);
-  --color-focus: var(--accent);
-  --color-sage: var(--success-soft);
-  --color-success: var(--success);
-  --color-success-soft: var(--success-soft);
-  --color-warning: var(--warning);
-  --color-warning-soft: var(--warning-soft);
-  --color-danger: var(--danger);
-  --color-danger-soft: var(--danger-soft);
-  --color-track: var(--progress-upcoming);
-  --color-upcoming: var(--progress-upcoming);
-  --color-completed: var(--success);
-
-  /* Heatmap aliases */
-  --heatmap-0: var(--heat-0);
-  --heatmap-1: var(--heat-1);
-  --heatmap-2: var(--heat-2);
-  --heatmap-3: var(--heat-3);
-  --heatmap-4: var(--heat-4);
-
-  /* Legacy aliases so every existing utility class stays synced */
-  --ink: var(--text);
-  --ink-muted: var(--text-muted);
-  --accent-strong: var(--button-hover);
-  --accent-ink: var(--on-accent);
-  --done: var(--success);
-  --done-wash: var(--success-soft);
-  --highlight: var(--warning);
-  --highlight-wash: var(--warning-soft);
-  --danger-wash: var(--danger-soft);
+  /* Compatibility aliases kept 100% in sync */
+  --bg: var(--color-bg);
+  --bg-subtle: var(--color-bg-subtle);
+  --surface: var(--color-surface-1);
+  --surface-2: var(--color-surface-2);
+  --surface-hover: var(--color-surface-3);
+  --border: var(--color-border);
+  --border-strong: var(--color-border-strong);
+  --text: var(--color-text);
+  --text-muted: var(--color-text-secondary);
+  --text-subtle: var(--color-text-muted);
+  --ink: var(--color-text);
+  --ink-muted: var(--color-text-muted);
+  --accent: var(--color-accent);
+  --accent-strong: var(--color-accent-hover);
+  --accent-soft: var(--color-accent-soft);
+  --accent-text: var(--color-accent-text);
+  --accent-ink: var(--color-on-accent);
+  --button-bg: var(--color-accent);
+  --button-hover: var(--color-accent-hover);
+  --button-pressed: var(--color-accent-pressed);
+  --on-accent: var(--color-on-accent);
+  --success: var(--color-success);
+  --success-soft: var(--color-success-soft);
+  --done: var(--color-completed);
+  --done-wash: var(--color-success-soft);
+  --streak: var(--color-streak);
+  --streak-text: var(--color-streak-text);
+  --warning: var(--color-warning);
+  --warning-soft: var(--color-warning-soft);
+  --warning-text: var(--color-warning);
+  --highlight: var(--color-streak);
+  --highlight-wash: var(--color-warning-soft);
+  --danger: var(--color-danger);
+  --danger-soft: var(--color-danger-soft);
+  --danger-wash: var(--color-danger-soft);
+  --progress-upcoming: var(--color-upcoming);
+  --heat-0: var(--heatmap-0);
+  --heat-1: var(--heatmap-1);
+  --heat-2: var(--heatmap-2);
+  --heat-3: var(--heatmap-3);
+  --heat-4: var(--heatmap-4);
 
   /* Timeline tints */
-  --tape-0: var(--heat-0);
-  --tape-1: var(--success-soft);
-  --tape-2: var(--warning-soft);
-  --tape-3: var(--surface-hover);
-  --tape-4: var(--accent-soft);
+  --tape-0: var(--heatmap-0);
+  --tape-1: var(--color-sage);
+  --tape-2: var(--color-warning-soft);
+  --tape-3: var(--color-surface-3);
+  --tape-4: var(--color-accent-soft);
 
-  /* Radii */
+  /* Radii: 10px controls, 14px panels */
   --radius-control: 10px;
-  --radius-sm: 8px;
+  --radius-sm: 10px;
   --radius-md: 12px;
-  --radius-card: 16px;
+  --radius-card: 14px;
   --radius-pill: 999px;
 
   /* Spacing scale & layout */
@@ -144,10 +123,12 @@
 
   /* Motion */
   --ease-paper: var(--ease);
+  --dur-press: 100ms;
   --dur-fast: 150ms;
-  --dur-base: 250ms;
-  --dur-reveal: 600ms;
-  --dur-celebrate: 600ms;
+  --dur-theme: 240ms;
+  --dur-base: 240ms;
+  --dur-reveal: 400ms;
+  --dur-celebrate: 400ms;
 
   /* Legacy shadow aliases */
   --shadow-stamp: var(--shadow-md);
@@ -157,60 +138,48 @@
 }
 
 :root.dark {
-  /* Core "Ink & Ember" tokens */
-  --bg: #0F0D0B;
-  --bg-subtle: #14110F;
-  --surface: #1A1714;
-  --surface-2: #221E1A;
-  --surface-hover: #2A2520;
-  --border: rgba(255, 240, 220, 0.08);
-  --border-strong: rgba(255, 240, 220, 0.14);
-  --text: #F3EDE4;
-  --text-muted: #A39A8E;
-  --text-subtle: #8F8679;
-  --accent: #FF6B3D;
-  --accent-soft: rgba(255, 107, 61, 0.12);
-  --accent-text: #FF9A75;
-  --button-bg: #FF6B3D;
-  --button-hover: #FF8259;
-  --on-accent: #1A0D07;
-  --success: #3FA37C;
-  --success-soft: rgba(63, 163, 124, 0.14);
-  --warning: #E0A43B;
-  --warning-soft: rgba(224, 164, 59, 0.12);
-  --danger: #F26B4F;
-  --progress-upcoming: #2A2520;
-  --heat-0: #1F1B18;
-  --heat-1: #4A2618;
-  --heat-2: #7A3620;
-  --heat-3: #C2502A;
-  --heat-4: #FF6B3D;
-  --glow: rgba(255, 107, 61, 0.10);
-  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
-  --inner-highlight: inset 0 1px 0 rgba(255, 240, 220, 0.05);
-  --ring: 0 0 0 3px rgba(255, 107, 61, 0.40);
+  /* Canonical Ember & Sage tokens — Dark */
+  --color-accent: #FF865A;
+  --color-completed: #86B697;
+  --color-streak: #F3B660;
+  --color-text: #F6F2E9;
+  --color-text-muted: #B2B3A9;
+  --color-border: #3B3E38;
+  --color-bg: #171917;
+  --color-surface-1: #212420;
+  --color-bg-subtle: #1C1F1B;
+  --color-surface-2: #2A2D28;
+  --color-surface-3: #343730;
+  --color-border-strong: #8C9086;
+  --color-text-secondary: #D2D0C6;
+  --color-accent-hover: #FF9973;
+  --color-accent-pressed: #F17549;
+  --color-on-accent: #22170F;
+  --color-accent-soft: #41291F;
+  --color-accent-text: #FF9E7C;
+  --color-focus: #FFAE8F;
+  --color-track: #373A33;
+  --color-upcoming: #494D43;
+  --color-sage: #2D4839;
+  --color-success: #9ED1B1;
+  --color-success-soft: #20362A;
+  --color-streak-text: #F4C47F;
+  --color-warning: #F5CA86;
+  --color-warning-soft: #382D1E;
+  --color-danger: #FF9C96;
+  --color-danger-soft: #412523;
+  --heatmap-0: #31342D;
+  --heatmap-1: #5C4225;
+  --heatmap-2: #94642F;
+  --heatmap-3: #CE8B3E;
+  --heatmap-4: #F3B660;
 
   /* Supporting derived tokens */
-  --dot: rgba(255, 240, 220, 0.06);
-  --glow-hero: rgba(255, 107, 61, 0.14);
-  --warning-text: #E0A43B;
-  --btn-highlight: rgba(255, 255, 255, 0.22);
-  --btn-highlight-hover: rgba(255, 255, 255, 0.30);
-  --accent-glow: rgba(255, 107, 61, 0.28);
-  --accent-glow-hover: rgba(255, 107, 61, 0.40);
-  --danger-soft: rgba(242, 107, 79, 0.14);
-  --scrim: rgba(0, 0, 0, 0.72);
-  --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.65);
-  --shadow-popover: 0 10px 28px rgba(0, 0, 0, 0.52);
-  --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.45), 0 16px 36px -12px rgba(0, 0, 0, 0.72);
-  --nav-scrolled-bg: rgba(15, 13, 11, 0.78);
-
-  /* Timeline tints */
-  --tape-0: var(--heat-0);
-  --tape-1: var(--success-soft);
-  --tape-2: var(--warning-soft);
-  --tape-3: var(--surface-hover);
-  --tape-4: var(--accent-soft);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 24%);
+  --shadow-popover: 0 8px 24px rgb(0 0 0 / 32%);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 40%);
+  --accent-halo: rgb(255 134 90 / 12%);
+  --scrim: rgb(0 0 0 / 64%);
 
   color-scheme: dark;
 }

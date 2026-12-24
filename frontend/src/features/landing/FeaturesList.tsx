@@ -112,7 +112,7 @@ const FEATURES: FeatureEntry[] = [
     artifact: (
       <div className="rounded-card kl-surface-card border p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[13px] font-semibold text-ink tabular-nums">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[13px] font-semibold text-streak-text tabular-nums">
             <FlameIcon size={18} />
             11-day streak
           </span>

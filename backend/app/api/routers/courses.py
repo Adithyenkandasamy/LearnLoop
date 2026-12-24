@@ -71,9 +71,14 @@ class CourseCreatePayload(BaseModel):
 
 
 class TranscriptPastePayload(BaseModel):
-    content: str = Field(min_length=1)
+    content: str = Field(min_length=1, max_length=MAX_TRANSCRIPT_UPLOAD_BYTES)
     format: Literal["auto", "srt", "vtt", "plain_text"] = "auto"
     language: str = Field(default="en", max_length=16)
+
+
+class PayloadTooLargeError(AppError):
+    status_code = 413
+    default_code = "payload_too_large"
 
 
 class TopicCreatePayload(BaseModel):
@@ -566,6 +571,11 @@ def paste_transcript(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
+    if len(payload.content.encode("utf-8")) > MAX_TRANSCRIPT_UPLOAD_BYTES:
+        raise PayloadTooLargeError(
+            "Pasted transcript exceeds maximum allowed size of 5 MB.",
+            code="transcript_too_large",
+        )
     course = CourseRepository(db).get_or_raise(user.id, course_id)
     cv_links = CourseVideoRepository(db).list_for_course(user.id, course.id)
     if not cv_links:
@@ -608,7 +618,7 @@ async def upload_transcript_file(
 
     raw_bytes = await file.read(MAX_TRANSCRIPT_UPLOAD_BYTES + 1)
     if len(raw_bytes) > MAX_TRANSCRIPT_UPLOAD_BYTES:
-        raise ValidationError(
+        raise PayloadTooLargeError(
             "Transcript file exceeds maximum allowed size of 5 MB.",
             code="file_too_large",
         )

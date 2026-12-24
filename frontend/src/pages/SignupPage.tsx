@@ -8,6 +8,7 @@ import {
   useSignup,
   useTimezoneOptions,
 } from '@/hooks';
+import { parseYouTubeUrl } from '@/lib/urlParser';
 
 export function SignupPage() {
   const [params] = useSearchParams();
@@ -21,7 +22,9 @@ export function SignupPage() {
   const [timezone, setTimezone] = useState(() => detectBrowserTimezone());
   const [error, setError] = useState<string | null>(null);
 
-  const pendingVideoUrl = params.get('url');
+  const rawPendingVideoUrl = params.get('url');
+  const parsedPendingVideo = rawPendingVideoUrl ? parseYouTubeUrl(rawPendingVideoUrl) : null;
+  const pendingVideoUrl = parsedPendingVideo?.normalizedUrl ?? null;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

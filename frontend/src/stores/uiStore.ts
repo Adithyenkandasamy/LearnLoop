@@ -36,12 +36,28 @@ interface UiState {
   clearToasts: () => void;
 }
 
-export function applyThemeToDocument(theme: ThemeMode): void {
+let themeTransitionTimer: number | null = null;
+
+export function applyThemeToDocument(theme: ThemeMode, animate = false): void {
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  const root = document.documentElement;
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isLight = theme === 'light' || (theme === 'system' && !prefersDark);
-  document.documentElement.classList.toggle('light', isLight);
-  document.documentElement.classList.toggle('dark', !isLight);
+
+  if (animate && !prefersReduced) {
+    root.classList.add('kl-theme-transitioning');
+    if (themeTransitionTimer !== null) {
+      window.clearTimeout(themeTransitionTimer);
+    }
+    themeTransitionTimer = window.setTimeout(() => {
+      root.classList.remove('kl-theme-transitioning');
+      themeTransitionTimer = null;
+    }, 260);
+  }
+
+  root.classList.toggle('light', isLight);
+  root.classList.toggle('dark', !isLight);
 }
 
 let toastSeq = 0;
@@ -56,7 +72,7 @@ export const useUiStore = create<UiState>()(
       toasts: [],
 
       setTheme: (theme) => {
-        applyThemeToDocument(theme);
+        applyThemeToDocument(theme, true);
         set({ theme });
       },
 

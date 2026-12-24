@@ -23,6 +23,7 @@ class GroqBYOKProvider(OpenAICompatibleBYOKProvider):
         base_url: str | None = None,
         timeout_seconds: float = 60.0,
         http_client: httpx.AsyncClient | None = None,
+        enforce_ssrf: bool = False,
     ) -> None:
         super().__init__(
             api_key,
@@ -32,4 +33,5 @@ class GroqBYOKProvider(OpenAICompatibleBYOKProvider):
             provider_label="Groq",
             timeout_seconds=timeout_seconds,
             http_client=http_client,
+            enforce_ssrf=enforce_ssrf,
         )

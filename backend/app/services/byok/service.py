@@ -215,7 +215,7 @@ class BYOKService:
         aad = build_aad(str(user_id), slug, credential_type.value)
         if base_url and base_url.strip():
             norm_url, base_host = validate_custom_base_url(
-                base_url, is_production=self.settings.is_production
+                base_url, is_production=self.settings.is_restricted_env
             )
             encrypted_base = encrypt_secret(norm_url, aad=aad, settings=self.settings)
         elif spec.requires_base_url:
@@ -299,7 +299,7 @@ class BYOKService:
         if base_url is not None:
             if base_url.strip():
                 norm_url, base_host = validate_custom_base_url(
-                    base_url, is_production=self.settings.is_production
+                    base_url, is_production=self.settings.is_restricted_env
                 )
                 cred.encrypted_base_url = encrypt_secret(norm_url, aad=aad, settings=self.settings)
                 cred.base_url_host = base_host
@@ -408,6 +408,7 @@ class BYOKService:
                 model=placeholder_model,
                 base_url=base_url,
                 http_client=self.http_client,
+                enforce_ssrf=self.settings.is_restricted_env,
             )
             result = await llm.validate_connection()
 
@@ -445,6 +446,7 @@ class BYOKService:
             model=placeholder_model,
             base_url=base_url,
             http_client=self.http_client,
+            enforce_ssrf=self.settings.is_restricted_env,
         )
         return await llm.list_models()
 
@@ -693,6 +695,7 @@ class BYOKService:
             base_url=primary_base,
             timeout_seconds=timeout_seconds,
             http_client=self.http_client,
+            enforce_ssrf=self.settings.is_restricted_env,
         )
 
         primary_cred_id = primary_cred.id
@@ -718,6 +721,7 @@ class BYOKService:
                         base_url=backup_base,
                         timeout_seconds=timeout_seconds,
                         http_client=self.http_client,
+                        enforce_ssrf=self.settings.is_restricted_env,
                     )
                     backup_cred_id = backup_cred.id
                     backup_provider_slug = backup_cred.provider

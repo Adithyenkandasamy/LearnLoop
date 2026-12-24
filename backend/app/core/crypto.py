@@ -98,7 +98,7 @@ def validate_master_key_on_startup(settings: Settings | None = None) -> bool:
         _decode_master_key(cfg.byok_encryption_key)
         return True
     except ServiceDisabledError as exc:
-        if cfg.is_production:
+        if cfg.is_restricted_env:
             raise
         logger.warning("BYOK master key check (%s): %s", exc.code, exc.message)
         return False

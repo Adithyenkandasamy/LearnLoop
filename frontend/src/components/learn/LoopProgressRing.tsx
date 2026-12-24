@@ -1,5 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
-import { useInViewOnce } from '@/hooks/useInViewOnce';
 import { cn } from '@/lib/cn';
 
 export interface LoopProgressRingProps {
@@ -14,9 +12,10 @@ export interface LoopProgressRingProps {
 }
 
 /**
- * Circular SVG progress ring that leaves a subtle open notch while in progress
- * and visually closes into a continuous Kramet Learn ring at 100%.
- * Animates once from 0 to its real value on first view (skipped under prefers-reduced-motion).
+ * Circular SVG progress ring showing the exact percentage immediately
+ * in primary text over the unfilled track.
+ * Animates stroke smoothly from the previous value to the new value over 400ms
+ * using cubic-bezier(.2,.8,.2,1); never derives the displayed number from animation.
  */
 export function LoopProgressRing({
   progress,
@@ -27,39 +26,23 @@ export function LoopProgressRing({
   completedColor = 'done',
   className,
 }: LoopProgressRingProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const inView = useInViewOnce(containerRef);
-  const [hasAnimated, setHasAnimated] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  });
-
-  useEffect(() => {
-    if (!inView || hasAnimated) return;
-    const raf = window.requestAnimationFrame(() => setHasAnimated(true));
-    return () => window.cancelAnimationFrame(raf);
-  }, [inView, hasAnimated]);
-
   const clamped = Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : 0;
   const percent = Math.round(clamped * 100);
   const isClosed = clamped >= 0.999;
 
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  // Slightly open gap at <100% makes the ring closing at 100% tangible
   const maxArc = isClosed ? circumference : circumference * 0.96;
-  const targetOffset = isClosed ? 0 : circumference - clamped * maxArc;
-  const dashOffset = hasAnimated ? targetOffset : circumference;
+  const dashOffset = isClosed ? 0 : circumference - clamped * maxArc;
 
   const activeStroke = isClosed
     ? completedColor === 'accent'
-      ? 'var(--accent)'
-      : 'var(--success)'
-    : 'var(--accent)';
+      ? 'var(--color-accent)'
+      : 'var(--color-completed)'
+    : 'var(--color-accent)';
 
   return (
     <div
-      ref={containerRef}
       className={cn('relative inline-flex max-w-full aspect-square items-center justify-center shrink-0', className)}
       style={{ width: size, height: size }}
       role="progressbar"
@@ -80,7 +63,7 @@ export function LoopProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="var(--progress-upcoming)"
+          stroke="var(--color-track)"
           strokeWidth={strokeWidth}
           strokeDasharray={isClosed ? undefined : `${maxArc} ${circumference}`}
           strokeLinecap="round"
@@ -95,7 +78,7 @@ export function LoopProgressRing({
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}
           strokeLinecap="round"
-          className="transition-[stroke-dashoffset,stroke] duration-reveal ease-paper motion-reduce:transition-none"
+          className="transition-[stroke-dashoffset,stroke] duration-[400ms] ease-paper motion-reduce:transition-none"
         />
       </svg>
       {showValue && (
@@ -108,6 +91,9 @@ export function LoopProgressRing({
           {percent}%
         </span>
       )}
+      <span className="sr-only" aria-live="polite">
+        {label ?? 'Progress'}: {percent}%
+      </span>
     </div>
   );
 }

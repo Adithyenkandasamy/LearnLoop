@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Input } from '@/components/ui';
 import { AuthLayout } from '@/features/auth/AuthLayout';
 import { extractApiErrorMessage, useLogin } from '@/hooks';
+import { getSafeInternalRedirect } from '@/lib/uiHelpers';
+import { parseYouTubeUrl } from '@/lib/urlParser';
 
 export function LoginPage() {
   const [params] = useSearchParams();
@@ -14,7 +16,9 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
 
   const nextUrl = params.get('next');
-  const pendingVideoUrl = params.get('url');
+  const rawPendingVideoUrl = params.get('url');
+  const parsedPendingVideo = rawPendingVideoUrl ? parseYouTubeUrl(rawPendingVideoUrl) : null;
+  const pendingVideoUrl = parsedPendingVideo?.normalizedUrl ?? null;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -23,10 +27,8 @@ export function LoginPage() {
       await login.mutateAsync({ email: email.trim(), password });
       if (pendingVideoUrl) {
         navigate(`/courses/new?url=${encodeURIComponent(pendingVideoUrl)}`, { replace: true });
-      } else if (nextUrl && nextUrl.startsWith('/')) {
-        navigate(nextUrl, { replace: true });
       } else {
-        navigate('/dashboard', { replace: true });
+        navigate(getSafeInternalRedirect(nextUrl, '/dashboard'), { replace: true });
       }
     } catch (err) {
       setError(extractApiErrorMessage(err, 'Invalid email or password.'));

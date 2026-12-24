@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import socket
 from urllib.parse import urlparse
 
 from app.core.errors import ValidationError
@@ -185,15 +186,84 @@ def list_provider_specs(
     return [p for p in PROVIDER_CATALOG if p.credential_type == credential_type]
 
 
+_FORBIDDEN_METADATA_HOSTS = frozenset(
+    {
+        "169.254.169.254",
+        "100.100.100.200",
+        "metadata.google.internal",
+        "metadata.goog",
+        "metadata",
+    }
+)
+
+
+def _is_forbidden_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    """Return True if the IP is non-global, private, loopback, link-local, or reserved."""
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        return _is_forbidden_ip(ip.ipv4_mapped)
+    return (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+        or not ip.is_global
+    )
+
+
+def _resolve_and_verify_host(host: str, port: int) -> None:
+    """Resolve hostname via DNS and reject if ANY resolved IP is non-global/internal.
+
+    NOTE: Application-layer DNS checks narrow SSRF risk and block static internal DNS
+    records, but cannot alone eliminate TOCTOU DNS rebinding without network-level
+    egress firewalls or IP-pinned transports.
+    """
+    try:
+        addr_info = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise ValidationError(
+            "Base URL hostname could not be resolved.",
+            code="base_url_dns_failed",
+        ) from exc
+
+    if not addr_info:
+        raise ValidationError(
+            "Base URL hostname did not resolve to any address.",
+            code="base_url_dns_failed",
+        )
+
+    for entry in addr_info:
+        sockaddr = entry[4]
+        raw_ip = str(sockaddr[0]).split("%", 1)[0]
+        try:
+            resolved_ip = ipaddress.ip_address(raw_ip)
+        except ValueError as exc:
+            raise ValidationError(
+                "Base URL resolved to an invalid IP address.",
+                code="forbidden_base_url",
+            ) from exc
+        if _is_forbidden_ip(resolved_ip):
+            raise ValidationError(
+                "Base URL resolves to a private, loopback, or restricted IP address.",
+                code="forbidden_base_url",
+            )
+
+
 def validate_custom_base_url(
     raw_url: str,
     *,
     is_production: bool = False,
+    resolve_dns: bool = True,
 ) -> tuple[str, str]:
     """Validate and normalize a custom provider base URL (returns normalized_url, display_host).
 
-    Enforces SSRF protections against metadata/private IPs in production and requires
-    HTTPS in production.
+    Enforces strict SSRF protections:
+    - Always rejects embedded credentials, non-HTTP(S) schemes, and cloud metadata endpoints.
+    - When `is_production=True` (use for both staging AND production): requires HTTPS,
+      rejects localhost/internal suffixes, rejects literal private/loopback/link-local/
+      multicast/reserved/unspecified/non-global IPs (incl. IPv4-mapped IPv6), and optionally
+      resolves DNS to inspect every returned IP address (fail closed on DNS error).
     """
     cleaned = raw_url.strip().rstrip("/")
     parsed = urlparse(cleaned)
@@ -207,36 +277,48 @@ def validate_custom_base_url(
             "Base URL must not include embedded credentials.",
             code="invalid_base_url",
         )
+    if parsed.fragment:
+        raise ValidationError(
+            "Base URL must not contain a fragment.",
+            code="invalid_base_url",
+        )
     if is_production and parsed.scheme != "https":
         raise ValidationError(
-            "Custom base URLs must use HTTPS in production.",
+            "Custom base URLs must use HTTPS in production and staging.",
             code="insecure_base_url",
         )
 
-    host = parsed.hostname.lower()
-    if host in ("169.254.169.254", "metadata.google.internal", "metadata"):
+    host = parsed.hostname.lower().rstrip(".")
+    if host in _FORBIDDEN_METADATA_HOSTS:
         raise ValidationError(
             "Base URL host is not allowed.",
             code="forbidden_base_url",
         )
 
     if is_production:
-        if host in ("localhost", "localhost.localdomain"):
+        if (
+            host in ("localhost", "localhost.localdomain")
+            or host.endswith(".localhost")
+            or host.endswith(".local")
+            or host.endswith(".internal")
+        ):
             raise ValidationError(
-                "Localhost base URLs are not allowed in production.",
+                "Local or internal base URLs are not allowed in production and staging.",
                 code="forbidden_base_url",
             )
         try:
             ip = ipaddress.ip_address(host)
         except ValueError:
             ip = None
-        if ip is not None and (
-            ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast
-        ):
-            raise ValidationError(
-                "Private or internal IP addresses are not allowed for base URLs in production.",
-                code="forbidden_base_url",
-            )
+        if ip is not None:
+            if _is_forbidden_ip(ip):
+                raise ValidationError(
+                    "Private or internal IP addresses are not allowed for base URLs.",
+                    code="forbidden_base_url",
+                )
+        elif resolve_dns:
+            port = parsed.port or (443 if parsed.scheme == "https" else 80)
+            _resolve_and_verify_host(host, port)
 
     display_host = f"{parsed.scheme}://{parsed.netloc}"
     return cleaned, display_host

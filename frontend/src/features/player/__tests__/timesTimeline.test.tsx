@@ -409,41 +409,42 @@ describe('TimelineEntryCard', () => {
 });
 
 describe('NotesPanel (mode="timestamps")', () => {
-  it('renders Lesson start when a lesson has no stamped notes', () => {
-    const lesson = makeLesson({ ai_notes: [], user_notes: [] });
+  it('renders only the single Lesson start & end card even when notes have timestamps', () => {
+    const lesson = makeLesson({
+      ai_notes: [
+        makeNote({ id: 'n1', title: 'Duplicate topic range', timestamp_seconds: 38442 }),
+      ],
+      user_notes: [
+        makeNote({ id: 'u1', title: 'Personal note', timestamp_seconds: 39000, is_ai_generated: false }),
+      ],
+    });
     const { container, onSeek } = renderNotesPanel({ lesson, currentTime: 39000 });
 
     const articles = screen.getAllByRole('article');
     expect(articles).toHaveLength(1);
-    expect(within(articles[0]!).getByText('Lesson start')).toBeInTheDocument();
+    expect(within(articles[0]!).getByText('Lesson start & end')).toBeInTheDocument();
     expect(within(articles[0]!).getByText('44m')).toBeInTheDocument();
     expect(articles[0]).toHaveAttribute('data-active', 'true');
+    expect(screen.queryByText('Duplicate topic range')).not.toBeInTheDocument();
+    expect(screen.queryByText('Personal note')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Jump to 10:40:42' }));
-    expect(onSeek).toHaveBeenCalledWith(38442);
+    fireEvent.click(screen.getByRole('button', { name: 'Jump to 11:25:10' }));
+    expect(onSeek).toHaveBeenNthCalledWith(1, 38442);
+    expect(onSeek).toHaveBeenNthCalledWith(2, 41110);
 
     const wrapper = container.firstElementChild;
     expect(wrapper).toHaveClass('min-w-0');
   });
 
-  it('highlights the active entry whose range contains currentTime', () => {
+  it('highlights the Lesson start & end card only while currentTime is within the lesson range', () => {
     const lesson = makeLesson({
       start_seconds: 100,
       end_seconds: 500,
-      ai_notes: [
-        makeNote({ id: 'n1', title: 'Intro', timestamp_seconds: 150 }),
-        makeNote({ id: 'n2', title: 'Core idea', timestamp_seconds: 300 }),
-      ],
     });
 
     const { rerender } = renderNotesPanel({ lesson, currentTime: 120 });
-    const getActiveTitles = () =>
-      screen
-        .getAllByRole('article')
-        .filter((el) => el.getAttribute('data-active') === 'true')
-        .map((el) => el.querySelector('p')?.textContent);
-
-    expect(getActiveTitles()).toEqual(['Lesson start']);
+    expect(screen.getByRole('article')).toHaveAttribute('data-active', 'true');
 
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -453,42 +454,21 @@ describe('NotesPanel (mode="timestamps")', () => {
         <NotesPanel
           courseId="c-1"
           lesson={lesson}
-          currentTime={200}
+          currentTime={550}
           mode="timestamps"
           onSeek={vi.fn()}
         />
       </QueryClientProvider>,
     );
-    expect(getActiveTitles()).toEqual(['Intro']);
-
-    rerender(
-      <QueryClientProvider client={queryClient}>
-        <NotesPanel
-          courseId="c-1"
-          lesson={lesson}
-          currentTime={350}
-          mode="timestamps"
-          onSeek={vi.fn()}
-        />
-      </QueryClientProvider>,
-    );
-    expect(getActiveTitles()).toEqual(['Core idea']);
+    expect(screen.getByRole('article')).not.toHaveAttribute('data-active');
   });
 
   it('uses min-w-0, flex-wrap, and no overflow-forcing fixed pixel widths', () => {
-    const lesson = makeLesson({
-      ai_notes: [
-        makeNote({
-          id: 'n1',
-          title: 'A very long note title that should truncate gracefully inside a narrow sidebar pane',
-          timestamp_seconds: 39318, // 10:55:18
-        }),
-      ],
-    });
+    const lesson = makeLesson();
 
     const { container } = renderNotesPanel({ lesson, currentTime: 38442 });
     const articles = screen.getAllByRole('article');
-    expect(articles.length).toBeGreaterThanOrEqual(2);
+    expect(articles).toHaveLength(1);
 
     for (const article of articles) {
       expect(article).toHaveClass('min-w-0', 'w-full', 'max-w-full');

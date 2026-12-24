@@ -52,7 +52,11 @@ export function SettingsPage() {
     }
     try {
       await updateProfile.mutateAsync({ display_name: displayName.trim() });
-      await updatePrefs.mutateAsync({ timezone, daily_goal_minutes: goalNum });
+      await updatePrefs.mutateAsync({
+        timezone,
+        daily_goal_minutes: goalNum,
+        theme: useUiStore.getState().theme,
+      });
       pushToast({ title: 'Settings saved', tone: 'success' });
     } catch (err) {
       pushToast({ title: 'Save failed', description: extractApiErrorMessage(err), tone: 'danger' });

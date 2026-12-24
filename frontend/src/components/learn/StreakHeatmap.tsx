@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/cn';
 import type { StreakDayCell } from '@/types';
@@ -38,13 +38,38 @@ interface TooltipState {
 }
 
 /**
- * GitHub-inspired consistency grid tailored to Paper & Ink & Ember:
- * square cells using --heat-0..--heat-4, crisp today outline, accessible
- * portal tooltip positioned cleanly so it is never clipped by overflow containers.
+ * GitHub-inspired consistency grid using Ember & Sage honey tokens (--heatmap-0..4).
+ * Accessible by hover, keyboard focus, and touch/click without clipping.
+ * Only newly recorded study days animate (fade + scale 0.9 -> 1 over 240ms);
+ * the full grid never replays.
  */
 export function StreakHeatmap({ cells, cellSize = 12, className }: StreakHeatmapProps) {
   const tooltipId = useId();
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+  const [newlyRecorded, setNewlyRecorded] = useState<Set<string>>(() => new Set());
+  const prevMinutesRef = useRef<Map<string, number> | null>(null);
+
+  useEffect(() => {
+    const prevMap = prevMinutesRef.current;
+    const nextMap = new Map(cells.map((c) => [c.local_date, c.watched_minutes]));
+    if (prevMap) {
+      const added: string[] = [];
+      for (const cell of cells) {
+        const before = prevMap.get(cell.local_date) ?? 0;
+        if (before <= 0 && cell.watched_minutes > 0) {
+          added.push(cell.local_date);
+        }
+      }
+      if (added.length > 0) {
+        setNewlyRecorded((curr) => {
+          const updated = new Set(curr);
+          for (const d of added) updated.add(d);
+          return updated;
+        });
+      }
+    }
+    prevMinutesRef.current = nextMap;
+  }, [cells]);
 
   const { columns, monthLabels } = useMemo(() => {
     if (cells.length === 0) {
@@ -86,15 +111,23 @@ export function StreakHeatmap({ cells, cellSize = 12, className }: StreakHeatmap
     return { columns: cols, monthLabels: labels };
   }, [cells]);
 
-  // Dismiss floating tooltip on scroll/resize so it never drifts away from its cell
+  // Dismiss floating tooltip on scroll, resize, or outside pointer tap
   useEffect(() => {
     if (!tooltip) return;
     const hide = () => setTooltip(null);
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest('[data-heatmap-cell="true"]')) {
+        setTooltip(null);
+      }
+    };
     window.addEventListener('scroll', hide, { passive: true, capture: true });
     window.addEventListener('resize', hide, { passive: true });
+    document.addEventListener('pointerdown', onPointerDown);
     return () => {
       window.removeEventListener('scroll', hide, { capture: true });
       window.removeEventListener('resize', hide);
+      document.removeEventListener('pointerdown', onPointerDown);
     };
   }, [tooltip]);
 
@@ -111,7 +144,7 @@ export function StreakHeatmap({ cells, cellSize = 12, className }: StreakHeatmap
   function showTooltipFor(el: HTMLElement, cell: StreakDayCell) {
     const rect = el.getBoundingClientRect();
     const below = rect.top < 52;
-    const halfWidth = 84;
+    const halfWidth = 88;
     const clampedX = Math.min(
       Math.max(rect.left + rect.width / 2, halfWidth),
       Math.max(halfWidth, window.innerWidth - halfWidth),
@@ -124,7 +157,7 @@ export function StreakHeatmap({ cells, cellSize = 12, className }: StreakHeatmap
     });
   }
 
-  function handleKeyDown(e: KeyboardEvent<HTMLSpanElement>) {
+  function handleKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
     if (e.key === 'Escape') {
       setTooltip(null);
     }
@@ -137,14 +170,14 @@ export function StreakHeatmap({ cells, cellSize = 12, className }: StreakHeatmap
 
   return (
     <div className={cn('flex w-full min-w-0 max-w-full flex-col gap-1.5', className)}>
-      <div className="w-full max-w-full overflow-x-auto overscroll-x-contain pb-1">
+      <div className="w-full max-w-full overflow-x-auto overscroll-x-contain py-1 px-0.5 -mx-0.5">
         <div className="inline-flex min-w-max flex-col gap-1.5">
           <div className="relative h-4" style={{ width: columns.length * colStep }}>
             {monthLabels.map((m) => (
               <span
                 key={`${m.label}-${m.colIndex}`}
                 style={{ left: m.colIndex * colStep }}
-                className="absolute top-0 font-mono text-[10px] uppercase tracking-[0.06em] text-text-subtle select-none"
+                className="absolute top-0 font-mono text-[10px] uppercase tracking-[0.06em] text-text-muted select-none"
               >
                 {m.label}
               </span>
@@ -174,26 +207,36 @@ export function StreakHeatmap({ cells, cellSize = 12, className }: StreakHeatmap
                     ? `${cell.local_date}: streak freeze used (${cell.watched_minutes}m)`
                     : `${cell.local_date}: ${cell.watched_minutes}m / ${cell.goal_minutes}m goal`;
                   const isActiveTip = tooltip?.cell.local_date === cell.local_date;
+                  const isNew = newlyRecorded.has(cell.local_date);
 
                   return (
-                    <span
+                    <button
                       key={cell.local_date}
+                      type="button"
                       role="gridcell"
-                      tabIndex={0}
+                      data-heatmap-cell="true"
                       aria-label={label}
                       aria-describedby={isActiveTip ? tooltipId : undefined}
                       onMouseEnter={(e) => showTooltipFor(e.currentTarget, cell)}
                       onFocus={(e) => showTooltipFor(e.currentTarget, cell)}
                       onBlur={() => setTooltip(null)}
+                      onClick={(e) => {
+                        if (isActiveTip) {
+                          setTooltip(null);
+                        } else {
+                          showTooltipFor(e.currentTarget, cell);
+                        }
+                      }}
                       onKeyDown={handleKeyDown}
                       style={{ width: cellSize, height: cellSize }}
                       className={cn(
-                        'block rounded-[3px] border border-transparent transition-[border-color,transform] duration-fast ease-paper',
-                        'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-surface-1',
+                        'block rounded-[3px] border border-transparent transition-[border-color,background-color] duration-fast ease-paper',
+                        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-1',
                         'hover:border-border-strong',
                         LEVEL_CLASSES[cell.level],
                         cell.freeze_used && 'border-dashed border-border-strong',
-                        cell.is_today && 'outline outline-2 outline-offset-[1px] outline-accent',
+                        cell.is_today && 'outline outline-2 outline-offset-[1px] outline-streak',
+                        isNew && 'kl-heat-enter',
                       )}
                     />
                   );
@@ -204,7 +247,7 @@ export function StreakHeatmap({ cells, cellSize = 12, className }: StreakHeatmap
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-1.5 font-mono text-[10px] text-text-subtle">
+      <div className="flex items-center justify-end gap-1.5 font-mono text-[10px] text-text-muted">
         <span>Less</span>
         {([0, 1, 2, 3, 4] as const).map((lvl) => (
           <span

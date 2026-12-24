@@ -32,12 +32,17 @@ def health_config(
     settings: Settings = Depends(get_settings),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    """Report which integrations are configured without ever leaking secret values."""
+    """Report non-secret integration config in dev/test; minimize metadata in prod/staging."""
     db_ok = True
     try:
         db.execute(text("SELECT 1"))
     except Exception:
         db_ok = False
+    if settings.is_restricted_env:
+        return {
+            "status": "ok" if db_ok else "degraded",
+            "database": "connected" if db_ok else "unavailable",
+        }
     platform_enabled = settings.platform_api_keys_enabled
     gemini_ok = platform_enabled and bool(
         settings.gemini_api_key and settings.gemini_api_key.strip()

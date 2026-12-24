@@ -61,7 +61,7 @@ export function DayCard({
         isToday && 'kl-today-card bg-surface-1',
         isCompleted && !isToday && 'border-success/35',
         onClick &&
-          'kl-surface-card-interactive cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
+          'kl-surface-card-interactive cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-[3px]',
         className,
       )}
     >
@@ -76,7 +76,7 @@ export function DayCard({
             DAY {paddedDay}
           </span>
           {isToday && (
-            <span className="rounded-full bg-accent-soft border border-accent/25 px-2.5 py-0.5 text-[11px] font-semibold text-accent-text leading-4">
+            <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent-text leading-4">
               Today
             </span>
           )}

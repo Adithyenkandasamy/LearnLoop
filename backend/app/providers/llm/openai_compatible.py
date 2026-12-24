@@ -11,8 +11,10 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from app.core.crypto import sanitize_secret_text
+from app.core.errors import ValidationError as AppValidationError
 from app.models.enums import ValidationStatus
 from app.providers.base import BaseBYOKLLMProvider, ModelInfo, ProviderValidationResult
+from app.providers.registry import validate_custom_base_url
 from app.services.llm.provider import (
     LLMOutputParseError,
     LLMProviderError,
@@ -72,6 +74,7 @@ class OpenAICompatibleBYOKProvider(BaseBYOKLLMProvider):
         timeout_seconds: float = 90.0,
         http_client: httpx.AsyncClient | None = None,
         extra_headers: dict[str, str] | None = None,
+        enforce_ssrf: bool = False,
     ) -> None:
         cleaned_key = api_key.strip()
         if not cleaned_key:
@@ -90,6 +93,24 @@ class OpenAICompatibleBYOKProvider(BaseBYOKLLMProvider):
         self._timeout = timeout_seconds
         self._http_client = http_client
         self._extra_headers = dict(extra_headers or {})
+        self._enforce_ssrf = enforce_ssrf
+
+    def _check_outbound_target(self) -> None:
+        """Re-validate base URL (including DNS resolution) immediately before outbound requests."""
+        if self._http_client is not None:
+            return
+        try:
+            validate_custom_base_url(
+                self._base_url,
+                is_production=self._enforce_ssrf,
+                resolve_dns=self._enforce_ssrf,
+            )
+        except AppValidationError as exc:
+            raise _make_provider_error(
+                exc.message,
+                "forbidden_base_url",
+                400,
+            ) from exc
 
     @property
     def model_name(self) -> str:
@@ -108,6 +129,12 @@ class OpenAICompatibleBYOKProvider(BaseBYOKLLMProvider):
         lower = safe_body.lower()
         code_status = response.status_code
 
+        if 300 <= code_status < 400:
+            return _make_provider_error(
+                f"{self._provider_label} returned an unexpected redirect (HTTP {code_status}).",
+                "llm_redirect_blocked",
+                502,
+            )
         if code_status in (401, 403):
             return _make_provider_error(
                 f"{self._provider_label} authentication failed: check your API key.",
@@ -116,19 +143,19 @@ class OpenAICompatibleBYOKProvider(BaseBYOKLLMProvider):
             )
         if code_status == 404:
             return _make_provider_error(
-                f"{self._provider_label} model or endpoint not found: {safe_body[:200]}",
+                f"{self._provider_label} model or endpoint not found (HTTP 404).",
                 "llm_model_not_found",
                 404,
             )
         if code_status == 429:
             if any(marker in lower for marker in _BILLING_MARKERS):
                 return _make_provider_error(
-                    f"{self._provider_label} billing quota exhausted: {safe_body[:200]}",
+                    f"{self._provider_label} billing quota exhausted (HTTP 429).",
                     "llm_quota_exceeded",
                     429,
                 )
             return _make_provider_error(
-                f"{self._provider_label} rate limit exceeded: {safe_body[:200]}",
+                f"{self._provider_label} rate limit exceeded (HTTP 429).",
                 "llm_rate_limited",
                 429,
             )
@@ -146,25 +173,31 @@ class OpenAICompatibleBYOKProvider(BaseBYOKLLMProvider):
             )
         if code_status >= 500:
             return _make_provider_error(
-                f"{self._provider_label} server error (HTTP {code_status}): {safe_body[:200]}",
+                f"{self._provider_label} server error (HTTP {code_status}).",
                 "llm_high_demand",
                 503,
             )
-        return _make_provider_error(
-            f"{self._provider_label} API error (HTTP {code_status}): {safe_body[:200]}",
+        err = _make_provider_error(
+            f"{self._provider_label} API error (HTTP {code_status}).",
             "llm_provider_error",
             502,
         )
+        # Internal flag allows response_format fallback without leaking upstream bodies.
+        err._retry_without_response_format = "response_format" in lower  # type: ignore[attr-defined]
+        return err
 
     async def _post_chat(self, payload: dict[str, Any]) -> dict[str, Any]:
+        self._check_outbound_target()
         url = f"{self._base_url}/chat/completions"
         try:
             if self._http_client is not None:
                 response = await self._http_client.post(
-                    url, headers=self._headers(), json=payload
+                    url, headers=self._headers(), json=payload, follow_redirects=False
                 )
             else:
-                async with httpx.AsyncClient(timeout=self._timeout) as client:
+                async with httpx.AsyncClient(
+                    timeout=self._timeout, follow_redirects=False
+                ) as client:
                     response = await client.post(url, headers=self._headers(), json=payload)
         except httpx.TimeoutException as exc:
             raise _make_provider_error(
@@ -178,7 +211,7 @@ class OpenAICompatibleBYOKProvider(BaseBYOKLLMProvider):
                 503,
             ) from exc
 
-        if response.status_code >= 400:
+        if response.status_code >= 300:
             raise self._map_http_error(response)
         try:
             return dict(response.json())
@@ -261,7 +294,9 @@ class OpenAICompatibleBYOKProvider(BaseBYOKLLMProvider):
             data = await self._post_chat(payload)
         except LLMProviderError as exc:
             # Some OpenAI-compatible gateways reject response_format; retry once without it.
-            if exc.code == "llm_provider_error" and "response_format" in exc.message.lower():
+            if exc.code == "llm_provider_error" and getattr(
+                exc, "_retry_without_response_format", False
+            ):
                 payload.pop("response_format", None)
                 data = await self._post_chat(payload)
             else:
@@ -312,13 +347,18 @@ class OpenAICompatibleBYOKProvider(BaseBYOKLLMProvider):
             "temperature": temperature,
             "stream": True,
         }
+        self._check_outbound_target()
         url = f"{self._base_url}/chat/completions"
 
         async def _consume(client: httpx.AsyncClient) -> AsyncIterator[str]:
             async with client.stream(
-                "POST", url, headers=self._headers(), json=payload
+                "POST",
+                url,
+                headers=self._headers(),
+                json=payload,
+                follow_redirects=False,
             ) as response:
-                if response.status_code >= 400:
+                if response.status_code >= 300:
                     await response.aread()
                     raise self._map_http_error(response)
                 async for line in response.aiter_lines():
@@ -344,7 +384,9 @@ class OpenAICompatibleBYOKProvider(BaseBYOKLLMProvider):
                 async for token in _consume(self._http_client):
                     yield token
             else:
-                async with httpx.AsyncClient(timeout=self._timeout) as client:
+                async with httpx.AsyncClient(
+                    timeout=self._timeout, follow_redirects=False
+                ) as client:
                     async for token in _consume(client):
                         yield token
         except LLMProviderError:
@@ -362,10 +404,15 @@ class OpenAICompatibleBYOKProvider(BaseBYOKLLMProvider):
             ) from exc
 
     async def _fetch_models_raw(self) -> httpx.Response:
+        self._check_outbound_target()
         url = f"{self._base_url}/models"
         if self._http_client is not None:
-            return await self._http_client.get(url, headers=self._headers())
-        async with httpx.AsyncClient(timeout=min(self._timeout, 20.0)) as client:
+            return await self._http_client.get(
+                url, headers=self._headers(), follow_redirects=False
+            )
+        async with httpx.AsyncClient(
+            timeout=min(self._timeout, 20.0), follow_redirects=False
+        ) as client:
             return await client.get(url, headers=self._headers())
 
     @staticmethod
@@ -416,6 +463,13 @@ class OpenAICompatibleBYOKProvider(BaseBYOKLLMProvider):
                 message=f"{self._provider_label} validation timed out. Please retry.",
                 error_code="llm_timeout",
             )
+        except LLMProviderError as exc:
+            return ProviderValidationResult(
+                ok=False,
+                status=ValidationStatus.ERROR,
+                message=exc.message,
+                error_code=exc.code,
+            )
         except httpx.HTTPError as exc:
             safe = sanitize_secret_text(str(exc), (self._api_key,))
             return ProviderValidationResult(
@@ -425,7 +479,7 @@ class OpenAICompatibleBYOKProvider(BaseBYOKLLMProvider):
                 error_code="llm_connection_error",
             )
 
-        if response.status_code < 400:
+        if response.status_code < 300:
             try:
                 models = self._parse_models(response.json())
             except Exception:

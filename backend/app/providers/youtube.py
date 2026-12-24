@@ -73,9 +73,13 @@ class YouTubeProvider:
         params = {"part": "id", "id": _VALIDATION_VIDEO_ID, "key": self._api_key}
         try:
             if self._http_client is not None:
-                response = await self._http_client.get(url, params=params)
+                response = await self._http_client.get(
+                    url, params=params, follow_redirects=False
+                )
             else:
-                async with httpx.AsyncClient(timeout=self._timeout) as client:
+                async with httpx.AsyncClient(
+                    timeout=self._timeout, follow_redirects=False
+                ) as client:
                     response = await client.get(url, params=params)
         except httpx.TimeoutException:
             return ProviderValidationResult(

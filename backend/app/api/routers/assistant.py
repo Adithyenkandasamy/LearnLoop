@@ -205,16 +205,29 @@ async def send_assistant_message(
                 chunks.append(delta)
                 yield {"event": "delta", "data": json.dumps({"text": delta})}
         except LLMError as exc:
+            logger.warning("Assistant LLM error for conversation %s (code=%s)", conv_id, exc.code)
             yield {
                 "event": "error",
-                "data": json.dumps({"code": exc.code, "message": exc.message}),
+                "data": json.dumps(
+                    {
+                        "code": exc.code,
+                        "message": (
+                            "The AI provider could not complete this request. Please try again."
+                        ),
+                    }
+                ),
             }
             return
-        except Exception as exc:
+        except Exception:
             logger.exception("Assistant streaming failed for conversation %s", conv_id)
             yield {
                 "event": "error",
-                "data": json.dumps({"code": "assistant_stream_error", "message": str(exc)}),
+                "data": json.dumps(
+                    {
+                        "code": "assistant_stream_error",
+                        "message": "An unexpected error occurred while generating the reply.",
+                    }
+                ),
             }
             return
 

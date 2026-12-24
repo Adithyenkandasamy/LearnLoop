@@ -46,30 +46,59 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     cfg: Settings = getattr(app.state, "settings", None) or get_settings()
-    if cfg.is_production:
+    if cfg.is_restricted_env:
         validate_master_key_on_startup(cfg)
     configure_session_local()
     yield
 
+
+_CSP_POLICY = (
+    b"default-src 'self'; "
+    b"script-src 'self' https://www.youtube.com https://s.ytimg.com; "
+    b"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    b"font-src 'self' https://fonts.gstatic.com data:; "
+    b"img-src 'self' data: https://i.ytimg.com https://yt3.ggpht.com https:; "
+    b"frame-src https://www.youtube.com https://www.youtube-nocookie.com; "
+    b"connect-src 'self'; "
+    b"object-src 'none'; "
+    b"base-uri 'self'; "
+    b"frame-ancestors 'none'"
+)
 
 _SECURITY_HEADERS: tuple[tuple[bytes, bytes], ...] = (
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),
     (b"referrer-policy", b"strict-origin-when-cross-origin"),
     (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+    (b"content-security-policy", _CSP_POLICY),
+)
+
+_HSTS_HEADER: tuple[bytes, bytes] = (
+    b"strict-transport-security",
+    b"max-age=31536000; includeSubDomains",
 )
 
 
 class _SecurityHeadersMiddleware:
     """Pure ASGI middleware adding security headers without buffering SSE streams."""
 
-    def __init__(self, app: object) -> None:
+    def __init__(self, app: object, *, enable_hsts: bool = False) -> None:
         self.app = app
+        self._enable_hsts = enable_hsts
 
     async def __call__(self, scope: object, receive: object, send: object) -> None:
         if not isinstance(scope, dict) or scope.get("type") != "http":
             await self.app(scope, receive, send)  # type: ignore[operator]
             return
+
+        req_headers = {
+            bytes(k).lower(): bytes(v).lower()
+            for k, v in (scope.get("headers") or [])
+        }
+        is_https = (
+            scope.get("scheme") == "https"
+            or req_headers.get(b"x-forwarded-proto") == b"https"
+        )
 
         async def _send_with_headers(message: dict[str, object]) -> None:
             if message.get("type") == "http.response.start":
@@ -81,6 +110,8 @@ class _SecurityHeadersMiddleware:
                 for name, value in _SECURITY_HEADERS:
                     if name not in existing:
                         raw_headers.append((name, value))
+                if self._enable_hsts and is_https and _HSTS_HEADER[0] not in existing:
+                    raw_headers.append(_HSTS_HEADER)
                 message["headers"] = raw_headers
             await send(message)  # type: ignore[operator]
 
@@ -93,8 +124,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title=f"{cfg.app_name} API",
         version="0.1.0",
-        docs_url="/api/docs" if not cfg.is_production else None,
-        openapi_url="/openapi.json" if not cfg.is_production else None,
+        docs_url="/api/docs" if not cfg.is_restricted_env else None,
+        openapi_url="/openapi.json" if not cfg.is_restricted_env else None,
         redoc_url=None,
         lifespan=_lifespan,
     )
@@ -102,7 +133,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = cfg
     app.state.limiter = limiter
 
-    app.add_middleware(_SecurityHeadersMiddleware)
+    app.add_middleware(_SecurityHeadersMiddleware, enable_hsts=cfg.is_restricted_env)
 
     app.add_middleware(
         CORSMiddleware,

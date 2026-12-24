@@ -10,7 +10,7 @@ import {
 import { formatTimestamp } from '@/lib/time';
 import { useUiStore } from '@/stores/uiStore';
 import { TimelineEntryCard } from './TimelineEntryCard';
-import { buildLessonTimeline } from './timesTimeline';
+import { createTimelineEntry } from './timesTimeline';
 
 export function NotesPanel({
   courseId,
@@ -107,39 +107,36 @@ export function NotesPanel({
   }
 
   if (mode === 'timestamps') {
-    const entries = buildLessonTimeline(lesson);
-    const firstNoteStart =
-      entries.find(
-        (entry) =>
-          entry.kind === 'note' &&
-          entry.start.valid &&
-          entry.start.kind === 'seconds' &&
-          entry.start.seconds !== null,
-      )?.start.seconds ?? null;
+    const lessonStartValid =
+      typeof lesson.start_seconds === 'number' &&
+      Number.isFinite(lesson.start_seconds) &&
+      lesson.start_seconds >= 0;
+    const lessonEndValid =
+      typeof lesson.end_seconds === 'number' &&
+      Number.isFinite(lesson.end_seconds) &&
+      lesson.end_seconds >= 0;
+    const lessonEndForRange =
+      lessonStartValid && lessonEndValid && lesson.end_seconds >= lesson.start_seconds
+        ? lesson.end_seconds
+        : null;
+
+    const entry = createTimelineEntry({
+      id: 'lesson-start',
+      title: 'Lesson start & end',
+      kind: 'lesson-start',
+      start: lesson.start_seconds,
+      end: lessonEndForRange,
+    });
+    const start =
+      entry.start.valid && entry.start.kind === 'seconds' ? entry.start.seconds : null;
+    const end =
+      entry.end && entry.end.valid && entry.end.kind === 'seconds' ? entry.end.seconds : null;
+    const isActive =
+      start !== null && currentTime >= start && (end === null || currentTime < end);
 
     return (
-      <div className="min-w-0 space-y-2">
-        {entries.map((entry) => {
-          const start =
-            entry.start.valid && entry.start.kind === 'seconds' ? entry.start.seconds : null;
-          const end =
-            entry.end && entry.end.valid && entry.end.kind === 'seconds' ? entry.end.seconds : null;
-          const effectiveEnd =
-            entry.kind === 'lesson-start' && firstNoteStart !== null ? firstNoteStart : end;
-          const isActive =
-            start !== null &&
-            currentTime >= start &&
-            (effectiveEnd === null || currentTime < effectiveEnd);
-
-          return (
-            <TimelineEntryCard
-              key={entry.id}
-              entry={entry}
-              onSeek={onSeek}
-              isActive={isActive}
-            />
-          );
-        })}
+      <div className="min-w-0">
+        <TimelineEntryCard entry={entry} onSeek={onSeek} isActive={isActive} />
       </div>
     );
   }

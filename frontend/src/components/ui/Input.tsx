@@ -40,10 +40,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         )}
         <div
           className={cn(
-            'flex w-full min-w-0 items-center gap-2 h-11 px-3.5 rounded-sm bg-surface-2 border transition-[border-color,box-shadow,background-color] duration-base ease-paper',
+            'flex w-full min-w-0 items-center gap-2 h-11 px-3.5 rounded-sm bg-surface-2 border',
             error
-              ? 'border-danger focus-within:ring-2 focus-within:ring-danger/30'
-              : 'border-border focus-within:border-accent focus-within:shadow-ring',
+              ? 'border-danger kl-input-shell-error'
+              : 'border-border-strong kl-input-shell',
             props.disabled && 'opacity-55 cursor-not-allowed bg-surface-1',
           )}
         >
@@ -62,7 +62,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           {rightAdornment && <span className="text-ink-muted shrink-0">{rightAdornment}</span>}
         </div>
         {error ? (
-          <p id={errorId} className="text-[12px] text-danger">
+          <p id={errorId} role="alert" className="text-[12px] font-medium text-danger">
             {error}
           </p>
         ) : hint ? (

@@ -11,7 +11,7 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 
 const VARIANT_CLASSES: Record<CardVariant, string> = {
   surface: 'kl-surface-card border',
-  subtle: 'bg-surface-2 border border-border shadow-[var(--inner-highlight)]',
+  subtle: 'bg-surface-2 border border-border',
   index: 'kl-surface-card border',
   outline: 'bg-transparent border border-border',
 };

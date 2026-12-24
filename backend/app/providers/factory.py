@@ -44,6 +44,7 @@ def create_byok_llm_provider(
     base_url: str | None = None,
     timeout_seconds: float = 90.0,
     http_client: httpx.AsyncClient | None = None,
+    enforce_ssrf: bool = False,
 ) -> BaseBYOKLLMProvider:
     """Instantiate a concrete BYOK LLM provider from decrypted user credentials."""
     spec = get_provider_spec(provider_slug)
@@ -75,6 +76,7 @@ def create_byok_llm_provider(
             base_url=base_url,
             timeout_seconds=timeout_seconds,
             http_client=http_client,
+            enforce_ssrf=enforce_ssrf,
         )
     if spec.slug == "openai":
         return OpenAIBYOKProvider(
@@ -83,6 +85,7 @@ def create_byok_llm_provider(
             base_url=base_url,
             timeout_seconds=timeout_seconds,
             http_client=http_client,
+            enforce_ssrf=enforce_ssrf,
         )
 
     resolved_base_url = (base_url or spec.default_base_url or "").strip()
@@ -99,6 +102,7 @@ def create_byok_llm_provider(
         provider_label=spec.display_name,
         timeout_seconds=timeout_seconds,
         http_client=http_client,
+        enforce_ssrf=enforce_ssrf,
     )
 
 

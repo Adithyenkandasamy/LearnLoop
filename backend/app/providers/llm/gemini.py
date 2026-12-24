@@ -131,8 +131,10 @@ class GeminiBYOKProvider(BaseBYOKLLMProvider):
         url = f"{_GEMINI_API_BASE}/models"
         params = {"key": self._api_key, "pageSize": "100"}
         if self._http_client is not None:
-            return await self._http_client.get(url, params=params)
-        async with httpx.AsyncClient(timeout=min(self._timeout, 20.0)) as client:
+            return await self._http_client.get(url, params=params, follow_redirects=False)
+        async with httpx.AsyncClient(
+            timeout=min(self._timeout, 20.0), follow_redirects=False
+        ) as client:
             return await client.get(url, params=params)
 
     @staticmethod
