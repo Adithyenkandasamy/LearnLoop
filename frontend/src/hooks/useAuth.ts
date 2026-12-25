@@ -9,7 +9,7 @@ import {
 } from '@/lib/api';
 import { useUiStore } from '@/stores/uiStore';
 import { useEffect } from 'react';
-import type { AuthTokenResponseDTO, UserDTO } from './apiTypes';
+import type { AuthTokenResponseDTO, UserDTO, UserPreferencesDTO } from './apiTypes';
 
 export const AUTH_KEYS = {
   me: ['auth', 'me'] as const,
@@ -29,7 +29,11 @@ function readCookie(name: string): string | null {
 async function bootstrapSession(): Promise<UserDTO | null> {
   if (getAccessToken()) {
     try {
-      return await api.get<UserDTO>('/profile', { skipAuthRefresh: true });
+      const user = await api.get<UserDTO>('/profile', { skipAuthRefresh: true });
+      if (user.preferences?.theme && user.preferences.theme !== useUiStore.getState().theme) {
+        useUiStore.getState().setTheme(user.preferences.theme);
+      }
+      return user;
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setAccessToken(null);
@@ -61,7 +65,7 @@ async function bootstrapSession(): Promise<UserDTO | null> {
   }
   const data = (await res.json()) as AuthTokenResponseDTO;
   setAccessToken(data.access_token);
-  if (data.user.preferences?.theme) {
+  if (data.user.preferences?.theme && data.user.preferences.theme !== useUiStore.getState().theme) {
     useUiStore.getState().setTheme(data.user.preferences.theme);
   }
   return data.user;
@@ -94,7 +98,7 @@ export function useLogin() {
     onSuccess: (data) => {
       setAccessToken(data.access_token);
       qc.setQueryData(AUTH_KEYS.me, data.user);
-      if (data.user.preferences?.theme) {
+      if (data.user.preferences?.theme && data.user.preferences.theme !== useUiStore.getState().theme) {
         useUiStore.getState().setTheme(data.user.preferences.theme);
       }
     },
@@ -113,6 +117,19 @@ export function useSignup() {
     onSuccess: (data) => {
       setAccessToken(data.access_token);
       qc.setQueryData(AUTH_KEYS.me, data.user);
+      const localTheme = useUiStore.getState().theme;
+      if (localTheme && localTheme !== data.user.preferences?.theme) {
+        void api
+          .patch<UserPreferencesDTO>('/profile/preferences', { theme: localTheme })
+          .then((prefs) => {
+            qc.setQueryData<UserDTO | null>(AUTH_KEYS.me, (prev) =>
+              prev ? { ...prev, preferences: prefs } : prev,
+            );
+          })
+          .catch(() => {
+            // Non-blocking: local preference remains saved in localStorage.
+          });
+      }
     },
   });
 }

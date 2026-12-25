@@ -31,6 +31,7 @@ vi.mock('@/hooks', async () => {
       isLoading: false,
     }),
     useLogout: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useBYOKStatus: () => ({ data: undefined, isLoading: false }),
     usePreviewCourse: () => ({ mutateAsync: mockPreviewMutateAsync, isPending: false }),
     useCreateCourse: () => ({ mutateAsync: mockCreateMutateAsync, isPending: false }),
     useJobProgress: () => mockLiveJob,

@@ -81,7 +81,7 @@ const FEATURES: FeatureEntry[] = [
     description:
       'Short multiple-choice checks verify every question against the transcript quote and jump straight back to the explanation when you miss one.',
     artifact: (
-      <div className="rounded-md border border-border bg-surface p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
+      <div className="rounded-card kl-surface-card border p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
         <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-2">
           <p className="text-[14px] font-medium leading-snug text-ink min-w-0">{SAMPLE_QUIZ.prompt}</p>
           <TimestampChip seconds={SAMPLE_QUIZ.evidenceSeconds} className="shrink-0" />
@@ -110,9 +110,9 @@ const FEATURES: FeatureEntry[] = [
     description:
       'Timezone-aware streaks count unique minutes watched each local day—not rewatches—with one automatic freeze per rolling seven days so life does not wipe your rhythm.',
     artifact: (
-      <div className="rounded-md border border-border bg-surface p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
+      <div className="rounded-card kl-surface-card border p-3.5 sm:p-4 flex flex-col gap-3 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[13px] font-semibold text-ink tabular-nums">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[13px] font-semibold text-streak-text tabular-nums">
             <FlameIcon size={18} />
             11-day streak
           </span>
@@ -128,7 +128,7 @@ const FEATURES: FeatureEntry[] = [
     description:
       'Watch coverage is merged from deduplicated playback intervals and capped honestly at 2x speed. A lesson completes at 90% unique coverage, closing the loop ring at 100%.',
     artifact: (
-      <div className="rounded-md border border-border bg-surface p-4 sm:p-5 flex items-center justify-between gap-3 sm:gap-4 min-w-0">
+      <div className="rounded-card kl-surface-card border p-4 sm:p-5 flex items-center justify-between gap-3 sm:gap-4 min-w-0">
         <div className="min-w-0">
           <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
             Course completion
@@ -148,7 +148,7 @@ const FEATURES: FeatureEntry[] = [
 
 export function FeaturesList() {
   return (
-    <section id="features" className="border-b border-border bg-surface py-[clamp(3rem,6vw,6rem)]">
+    <section id="features" className="scroll-mt-[72px] border-b border-border bg-bg-subtle py-[clamp(3rem,6vw,5rem)]">
       <div className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-12">
         <div className="max-w-[65ch] mb-8 sm:mb-12 lg:mb-16">
           <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted mb-2.5">What Kramet Learn builds for you</p>
@@ -168,7 +168,7 @@ export function FeaturesList() {
                   <p className="max-w-[60ch] text-[clamp(0.9375rem,0.2vw+0.875rem,1rem)] leading-[1.65] text-ink-muted">{feat.description}</p>
                 </div>
                 <div className={cn('min-w-0 lg:col-span-6', flip && 'lg:order-1')}>
-                  <div className="rounded-md bg-bg p-3 sm:p-4 lg:p-5 border border-border min-w-0 overflow-x-clip">{feat.artifact}</div>
+                  <div className="min-w-0 overflow-x-clip">{feat.artifact}</div>
                 </div>
               </li>
             );

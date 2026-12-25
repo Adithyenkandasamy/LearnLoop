@@ -12,8 +12,10 @@ export interface LoopProgressRingProps {
 }
 
 /**
- * Circular SVG progress ring that leaves a subtle open notch while in progress
- * and visually closes into a continuous Kramet Learn ring at 100%.
+ * Circular SVG progress ring showing the exact percentage immediately
+ * in primary text over the unfilled track.
+ * Animates stroke smoothly from the previous value to the new value over 400ms
+ * using cubic-bezier(.2,.8,.2,1); never derives the displayed number from animation.
  */
 export function LoopProgressRing({
   progress,
@@ -30,15 +32,14 @@ export function LoopProgressRing({
 
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  // Slightly open gap at <100% makes the ring closing at 100% tangible
   const maxArc = isClosed ? circumference : circumference * 0.96;
   const dashOffset = isClosed ? 0 : circumference - clamped * maxArc;
 
   const activeStroke = isClosed
     ? completedColor === 'accent'
-      ? 'var(--accent)'
-      : 'var(--done)'
-    : 'var(--accent)';
+      ? 'var(--color-accent)'
+      : 'var(--color-completed)'
+    : 'var(--color-accent)';
 
   return (
     <div
@@ -62,7 +63,7 @@ export function LoopProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="var(--border)"
+          stroke="var(--color-track)"
           strokeWidth={strokeWidth}
           strokeDasharray={isClosed ? undefined : `${maxArc} ${circumference}`}
           strokeLinecap="round"
@@ -77,19 +78,22 @@ export function LoopProgressRing({
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}
           strokeLinecap="round"
-          className="transition-[stroke-dashoffset,stroke] duration-base ease-paper"
+          className="transition-[stroke-dashoffset,stroke] duration-[400ms] ease-paper motion-reduce:transition-none"
         />
       </svg>
       {showValue && (
         <span
           className={cn(
-            'absolute font-mono tabular-nums font-medium text-ink',
+            'absolute font-mono tabular-nums font-semibold text-text',
             size <= 40 ? 'text-[10px]' : size <= 64 ? 'text-[12px]' : 'text-[15px]',
           )}
         >
           {percent}%
         </span>
       )}
+      <span className="sr-only" aria-live="polite">
+        {label ?? 'Progress'}: {percent}%
+      </span>
     </div>
   );
 }

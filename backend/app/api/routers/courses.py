@@ -40,9 +40,10 @@ from app.schemas.course import (
 )
 from app.schemas.curriculum import LessonRead, SubtopicRead, TopicRead
 from app.schemas.schedule import ProcessingJobRead
+from app.services.byok.service import BYOKService
 from app.services.transcripts.parsers import detect_and_parse, parse_transcript
 from app.services.transcripts.provider import TranscriptData, TranscriptParseError
-from app.services.youtube.client import YouTubeClient, YouTubeError
+from app.services.youtube.client import YouTubeError
 from app.services.youtube.url_parser import (
     InvalidYouTubeURLError,
     ParsedYouTubeURL,
@@ -70,9 +71,14 @@ class CourseCreatePayload(BaseModel):
 
 
 class TranscriptPastePayload(BaseModel):
-    content: str = Field(min_length=1)
+    content: str = Field(min_length=1, max_length=MAX_TRANSCRIPT_UPLOAD_BYTES)
     format: Literal["auto", "srt", "vtt", "plain_text"] = "auto"
     language: str = Field(default="en", max_length=16)
+
+
+class PayloadTooLargeError(AppError):
+    status_code = 413
+    default_code = "payload_too_large"
 
 
 class TopicCreatePayload(BaseModel):
@@ -193,13 +199,15 @@ async def preview_course(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, object]:
-    """Validate YouTube URL, check duplicates, and fetch real metadata via YouTube API."""
+    """Validate YouTube URL, check duplicates, and fetch metadata via the user's YouTube key."""
     parsed = _parse_url_or_422(payload.source_url)
     existing = _find_existing_course(db, user.id, parsed.canonical_url)
-    client = YouTubeClient(api_key=settings.youtube_api_key)
+    client = BYOKService(db, settings=settings).resolve_youtube_provider(user.id)
+    duplicate_course_id = str(existing.id) if existing else None
     try:
         if parsed.kind == "video" and parsed.video_id:
             meta = await client.get_video(parsed.video_id)
+            db.commit()
             return {
                 "kind": "video",
                 "canonical_url": parsed.canonical_url,
@@ -211,10 +219,11 @@ async def preview_course(
                 "thumbnail_url": meta.thumbnail_url,
                 "published_at": meta.published_at,
                 "chapter_count": len(meta.chapters),
-                "duplicate_course_id": str(existing.id) if existing else None,
+                "duplicate_course_id": duplicate_course_id,
             }
         if parsed.playlist_id:
             p_meta = await client.get_playlist(parsed.playlist_id)
+            db.commit()
             return {
                 "kind": "playlist",
                 "canonical_url": parsed.canonical_url,
@@ -234,7 +243,7 @@ async def preview_course(
                     }
                     for item in p_meta.items
                 ],
-                "duplicate_course_id": str(existing.id) if existing else None,
+                "duplicate_course_id": duplicate_course_id,
             }
     except YouTubeError as exc:
         raise _yt_error_to_app_error(exc) from exc
@@ -284,7 +293,10 @@ async def create_course(
                 "deduplicated": True,
             }
 
-    client = YouTubeClient(api_key=settings.youtube_api_key)
+    byok_service = BYOKService(db, settings=settings)
+    if settings.byok_enforce_setup:
+        byok_service.require_setup_complete(user.id)
+    client = byok_service.resolve_youtube_provider(user.id)
     playlist_row: Playlist | None = None
     video_rows: list[Video] = []
     total_duration = 0
@@ -300,6 +312,7 @@ async def create_course(
         if parsed.kind == "video" and parsed.video_id:
             meta = await client.get_video(parsed.video_id)
             if meta.duration_seconds > 0 and effective_start >= meta.duration_seconds:
+                db.commit()
                 raise ValidationError(
                     "Selected starting point must be shorter than the video duration.",
                     code="invalid_start_time",
@@ -558,6 +571,11 @@ def paste_transcript(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
+    if len(payload.content.encode("utf-8")) > MAX_TRANSCRIPT_UPLOAD_BYTES:
+        raise PayloadTooLargeError(
+            "Pasted transcript exceeds maximum allowed size of 5 MB.",
+            code="transcript_too_large",
+        )
     course = CourseRepository(db).get_or_raise(user.id, course_id)
     cv_links = CourseVideoRepository(db).list_for_course(user.id, course.id)
     if not cv_links:
@@ -600,7 +618,7 @@ async def upload_transcript_file(
 
     raw_bytes = await file.read(MAX_TRANSCRIPT_UPLOAD_BYTES + 1)
     if len(raw_bytes) > MAX_TRANSCRIPT_UPLOAD_BYTES:
-        raise ValidationError(
+        raise PayloadTooLargeError(
             "Transcript file exceeds maximum allowed size of 5 MB.",
             code="file_too_large",
         )

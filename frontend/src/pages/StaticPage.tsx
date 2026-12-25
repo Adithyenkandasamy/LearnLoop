@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { BrandLogo, Button, ThemeToggle } from '@/components/ui';
+import { useScrolled } from '@/hooks/useScrolled';
+import { cn } from '@/lib/cn';
 
 export type StaticPageKey = 'about' | 'contact' | 'privacy' | 'terms';
 
@@ -110,10 +112,16 @@ export interface StaticPageProps {
 
 export function StaticPage({ page }: StaticPageProps) {
   const copy = PAGE_COPY[page];
+  const scrolled = useScrolled(8);
 
   return (
     <div className="min-h-[100dvh] bg-bg text-ink flex flex-col overflow-x-clip">
-      <header className="border-b border-border bg-bg">
+      <header
+        className={cn(
+          'sticky top-0 z-30 border-b transition-[background-color,border-color,backdrop-filter] duration-base ease-paper',
+          scrolled ? 'kl-nav-scrolled' : 'border-border bg-bg',
+        )}
+      >
         <div className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-3 sm:px-6 lg:px-8 xl:px-12 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
           <Link to="/" className="inline-flex items-center shrink-0">
             <BrandLogo

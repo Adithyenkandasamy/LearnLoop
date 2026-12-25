@@ -56,6 +56,16 @@ const FRIENDLY_MESSAGES = {
     'Course analysis encountered an unexpected error. Click Retry to resume from checkpoint.',
   persist_error:
     'Analysis finished, but saving the generated course failed. Click Retry to recover.',
+  byok_setup_incomplete:
+    'Complete your BYOK setup in Settings → API Providers (YouTube, primary AI, and backup AI keys) before generating YouTube courses.',
+  byok_youtube_required:
+    'Add and validate your YouTube Data API v3 key in Settings → API Providers before importing videos.',
+  byok_llm_required:
+    'Add and validate your primary AI provider key in Settings → API Providers before generating courses.',
+  byok_encryption_key_missing:
+    'The server is missing BYOK_ENCRYPTION_KEY. Configure the encryption master key before saving or using credentials.',
+  byok_decryption_failed:
+    'Your stored API credential could not be decrypted. Please re-save your key in Settings → API Providers.',
 } satisfies Record<string, string>;
 
 export const FRIENDLY_ERROR_BY_CODE: Record<string, string> = FRIENDLY_MESSAGES;
@@ -80,6 +90,7 @@ export function sanitizeErrorDetail(raw: string | null | undefined): string | nu
 
   let cleaned = trimmed
     .replace(/\bAIza[0-9A-Za-z\-_]{10,}\b/g, '[REDACTED_KEY]')
+    .replace(/\bgsk_[0-9A-Za-z\-_]{10,}\b/g, '[REDACTED_KEY]')
     .replace(/\bsk-(?:ant-|proj-)?[0-9A-Za-z\-_]{10,}\b/g, '[REDACTED_KEY]')
     .replace(/\bBearer\s+[A-Za-z0-9\-._~+/]+=*/gi, 'Bearer [REDACTED]')
     .replace(

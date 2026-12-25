@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import parse_qs, urlparse
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -64,6 +65,10 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     anthropic_model: str = "claude-sonnet-4-6"
     youtube_api_key: str | None = None
+    byok_encryption_key: str | None = None
+    byok_enforce_setup: bool = True
+    platform_api_keys_enabled: bool = False
+    byok_rotation_reminder_days: int = Field(default=90, ge=1, le=3650)
 
     enable_unofficial_transcripts: bool = False
 
@@ -85,7 +90,13 @@ class Settings(BaseSettings):
             return value.strip().lower()
         return value
 
-    @field_validator("gemini_api_key", "anthropic_api_key", "youtube_api_key", mode="before")
+    @field_validator(
+        "gemini_api_key",
+        "anthropic_api_key",
+        "youtube_api_key",
+        "byok_encryption_key",
+        mode="before",
+    )
     @classmethod
     def _empty_key_to_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
@@ -114,6 +125,10 @@ class Settings(BaseSettings):
         return self.environment == "production"
 
     @property
+    def is_restricted_env(self) -> bool:
+        return self.environment in ("production", "staging")
+
+    @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")
 
@@ -132,6 +147,36 @@ class Settings(BaseSettings):
                 raise ValueError("DEBUG must be false when ENVIRONMENT=production.")
             if not self.cookie_secure:
                 raise ValueError("COOKIE_SECURE must be true when ENVIRONMENT=production.")
+            if not self.is_sqlite:
+                redis_parsed = urlparse((self.redis_url or "").strip())
+                redis_host = (redis_parsed.hostname or "").lower()
+                if redis_parsed.scheme not in ("redis", "rediss") or redis_host in (
+                    "",
+                    "localhost",
+                    "127.0.0.1",
+                    "::1",
+                ):
+                    raise ValueError(
+                        "Production with PostgreSQL requires a non-local REDIS_URL "
+                        "(redis:// or rediss://) for distributed rate limiting."
+                    )
+
+        if self.is_restricted_env and not self.is_sqlite:
+            db_parsed = urlparse(self.database_url)
+            db_host = (db_parsed.hostname or "").lower()
+            if db_parsed.scheme.startswith("postgresql") and db_host not in (
+                "",
+                "localhost",
+                "127.0.0.1",
+                "::1",
+            ):
+                params = parse_qs(db_parsed.query)
+                sslmodes = {v.strip().lower() for v in params.get("sslmode", [])}
+                if not sslmodes.intersection({"require", "verify-ca", "verify-full"}):
+                    raise ValueError(
+                        "Non-local PostgreSQL connections in production/staging require "
+                        "sslmode=require, verify-ca, or verify-full."
+                    )
         return self
 
 

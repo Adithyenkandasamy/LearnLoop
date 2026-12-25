@@ -141,7 +141,17 @@ class YouTubeClient:
         http_client: httpx.AsyncClient | None = None,
         timeout: float = 15.0,
     ) -> None:
-        resolved = api_key if api_key is not None else os.environ.get("YOUTUBE_API_KEY")
+        if api_key is not None:
+            resolved: str | None = api_key
+        else:
+            # Guard implicit env fallback behind PLATFORM_API_KEYS_ENABLED (BYOK-only by default).
+            from app.core.config import get_settings
+
+            resolved = (
+                os.environ.get("YOUTUBE_API_KEY")
+                if get_settings().platform_api_keys_enabled
+                else None
+            )
         self._api_key = resolved.strip() if resolved else ""
         self._http_client = http_client
         self._timeout = timeout
@@ -159,9 +169,13 @@ class YouTubeClient:
         url = f"{_API_BASE}/{path}"
         try:
             if self._http_client is not None:
-                response = await self._http_client.get(url, params=full_params)
+                response = await self._http_client.get(
+                    url, params=full_params, follow_redirects=False
+                )
             else:
-                async with httpx.AsyncClient(timeout=self._timeout) as client:
+                async with httpx.AsyncClient(
+                    timeout=self._timeout, follow_redirects=False
+                ) as client:
                     response = await client.get(url, params=full_params)
         except httpx.TimeoutException as exc:
             raise YouTubeTimeoutError(

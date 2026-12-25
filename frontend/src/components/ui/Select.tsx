@@ -38,12 +38,12 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
             className={cn(
-              'w-full min-w-0 truncate h-10 appearance-none rounded-sm bg-surface border pl-3 pr-9 text-[15px] text-ink',
+              'w-full min-w-0 truncate h-11 appearance-none rounded-sm bg-surface-2 border pl-3.5 pr-9 text-[15px] text-text',
               'transition-colors duration-fast ease-paper focus:outline-none cursor-pointer',
               error
                 ? 'border-danger focus:ring-2 focus:ring-danger/30'
-                : 'border-border focus:border-ink focus:ring-2 focus:ring-accent/35',
-              props.disabled && 'opacity-55 cursor-not-allowed bg-surface-2',
+                : 'border-border focus:border-accent focus:ring-2 focus:ring-focus/35',
+              props.disabled && 'opacity-55 cursor-not-allowed bg-surface-1',
               className,
             )}
             {...props}

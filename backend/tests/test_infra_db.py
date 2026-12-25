@@ -58,6 +58,10 @@ from sqlalchemy.orm import Session
 EXPECTED_TABLES = {
     "users",
     "user_preferences",
+    "user_provider_credentials",
+    "user_ai_configs",
+    "user_notifications",
+    "ai_usage_logs",
     "refresh_tokens",
     "password_reset_tokens",
     "courses",

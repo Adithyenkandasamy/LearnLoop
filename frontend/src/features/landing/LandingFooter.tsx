@@ -15,13 +15,13 @@ export function LandingFooter() {
   return (
     <footer className="bg-bg">
       {/* Final CTA band */}
-      <div className="border-b border-border py-[clamp(2.75rem,5vw,5rem)]">
-        <div className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-[60ch] min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted mb-2.5">
+      <div className="border-b border-border py-[clamp(3rem,5vw,4.5rem)]">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 xl:px-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-[58ch] min-w-0">
+            <p className="text-[12px] font-medium text-text-muted mb-2.5">
               Ready when your next lecture is
             </p>
-            <h2 className="font-serif text-[clamp(1.65rem,2.2vw+0.9rem,2.5rem)] font-medium text-ink leading-[1.12]">
+            <h2 className="font-serif text-[clamp(1.85rem,2.4vw,2.5rem)] font-normal text-text leading-[1.12]">
               Pick one video you have been putting off and turn it into a plan.
             </h2>
           </div>

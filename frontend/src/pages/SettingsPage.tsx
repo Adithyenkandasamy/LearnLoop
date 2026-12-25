@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Download, Trash2 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, Download, KeyRound, Trash2 } from 'lucide-react';
 import { AppShell } from '@/components/layout';
-import { Button, Card, Dialog, Input, Select, ThemeToggle } from '@/components/ui';
+import { Button, Card, Chip, Dialog, Input, Select, ThemeToggle } from '@/components/ui';
 import {
   extractApiErrorMessage,
+  useBYOKStatus,
   useCurrentUser,
   useDeleteAccount,
   useExportUserData,
@@ -18,6 +19,7 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const pushToast = useUiStore((s) => s.pushToast);
   const { data: user } = useCurrentUser();
+  const { data: byokStatus } = useBYOKStatus();
   const timezoneOptions = useTimezoneOptions();
 
   const updateProfile = useUpdateProfile();
@@ -50,7 +52,11 @@ export function SettingsPage() {
     }
     try {
       await updateProfile.mutateAsync({ display_name: displayName.trim() });
-      await updatePrefs.mutateAsync({ timezone, daily_goal_minutes: goalNum });
+      await updatePrefs.mutateAsync({
+        timezone,
+        daily_goal_minutes: goalNum,
+        theme: useUiStore.getState().theme,
+      });
       pushToast({ title: 'Settings saved', tone: 'success' });
     } catch (err) {
       pushToast({ title: 'Save failed', description: extractApiErrorMessage(err), tone: 'danger' });
@@ -94,6 +100,38 @@ export function SettingsPage() {
             Settings
           </h1>
         </header>
+
+        <Card variant="index" className="p-4 sm:p-5 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-border bg-surface-2 text-ink">
+                <KeyRound className="h-4 w-4" strokeWidth={1.75} />
+              </div>
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-serif text-[20px] font-medium text-ink">API Providers</h2>
+                  <Chip tone={byokStatus?.setup_complete ? 'done' : 'accent'} mono>
+                    {byokStatus?.setup_complete ? 'BYOK Ready' : 'Action required'}
+                  </Chip>
+                </div>
+                <p className="text-[13px] text-ink-muted">
+                  Configure your encrypted YouTube Data API v3, primary AI (Gemini), and backup AI
+                  (Groq) keys.
+                </p>
+              </div>
+            </div>
+            <Link to="/settings/api-providers" className="w-full sm:w-auto shrink-0">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full sm:w-auto"
+                rightIcon={<ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />}
+              >
+                Manage keys
+              </Button>
+            </Link>
+          </div>
+        </Card>
 
         <Card variant="index" className="p-4 sm:p-5 min-w-0">
           <form onSubmit={handleSave} className="space-y-4 min-w-0">

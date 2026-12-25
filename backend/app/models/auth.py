@@ -1,6 +1,7 @@
 """Auth, user profile, preferences, and token persistence models."""
 
 from datetime import datetime
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import (
@@ -20,6 +21,14 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.db import Base
 from app.models.base import JSONType, TimestampMixin, UUIDPrimaryKeyMixin, utcnow
 from app.models.enums import ThemePreference
+
+if TYPE_CHECKING:
+    from app.models.byok import (
+        AIUsageLog,
+        UserAIConfig,
+        UserNotification,
+        UserProviderCredential,
+    )
 
 
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -42,6 +51,23 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         cascade="all, delete-orphan",
     )
     password_reset_tokens: Mapped[list["PasswordResetToken"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    provider_credentials: Mapped[list["UserProviderCredential"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    ai_config: Mapped["UserAIConfig | None"] = relationship(
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+    usage_logs: Mapped[list["AIUsageLog"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    notifications: Mapped[list["UserNotification"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
     )

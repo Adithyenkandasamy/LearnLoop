@@ -37,8 +37,8 @@ from app.services.assistant.service import (
     parse_timestamp_citations,
     slice_transcript_for_lesson,
 )
+from app.services.byok.service import BYOKService
 from app.services.llm.provider import LLMError, MissingApiKeyError
-from app.services.llm.registry import create_llm_provider_from_settings
 from app.services.transcripts.provider import TranscriptData, TranscriptSegment
 
 logger = logging.getLogger(__name__)
@@ -106,17 +106,12 @@ async def send_assistant_message(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> EventSourceResponse:
-    """Stream a grounded assistant answer via SSE with parsed timestamp citations."""
-    active_key = settings.active_llm_api_key
-    required_env = (
-        "GEMINI_API_KEY" if settings.llm_provider == "gemini" else "ANTHROPIC_API_KEY"
-    )
-    if not active_key or not active_key.strip():
-        raise ServiceDisabledError(
-            f"{required_env} is not configured for LLM_PROVIDER={settings.llm_provider}. "
-            f"Set {required_env} to use the AI study assistant.",
-            code="llm_api_key_missing",
-        )
+    """Stream a grounded assistant answer via SSE using the caller's BYOK LLM provider."""
+    byok_service = BYOKService(db, settings=settings)
+    try:
+        llm = byok_service.resolve_llm_provider(user.id, operation="assistant")
+    except MissingApiKeyError as exc:
+        raise ServiceDisabledError(exc.message, code=exc.code) from exc
 
     lesson = LessonRepository(db).get_or_raise(user.id, lesson_id)
     course = CourseRepository(db).get_or_raise(user.id, lesson.course_id)
@@ -201,11 +196,6 @@ async def send_assistant_message(
         conversation_history=history,  # type: ignore[arg-type]
     )
 
-    try:
-        llm = create_llm_provider_from_settings(settings)
-    except MissingApiKeyError as exc:
-        raise ServiceDisabledError(exc.message, code=exc.code) from exc
-
     service = CourseAssistantService(llm)
 
     async def event_stream() -> AsyncIterator[dict[str, str]]:
@@ -215,16 +205,29 @@ async def send_assistant_message(
                 chunks.append(delta)
                 yield {"event": "delta", "data": json.dumps({"text": delta})}
         except LLMError as exc:
+            logger.warning("Assistant LLM error for conversation %s (code=%s)", conv_id, exc.code)
             yield {
                 "event": "error",
-                "data": json.dumps({"code": exc.code, "message": exc.message}),
+                "data": json.dumps(
+                    {
+                        "code": exc.code,
+                        "message": (
+                            "The AI provider could not complete this request. Please try again."
+                        ),
+                    }
+                ),
             }
             return
-        except Exception as exc:
+        except Exception:
             logger.exception("Assistant streaming failed for conversation %s", conv_id)
             yield {
                 "event": "error",
-                "data": json.dumps({"code": "assistant_stream_error", "message": str(exc)}),
+                "data": json.dumps(
+                    {
+                        "code": "assistant_stream_error",
+                        "message": "An unexpected error occurred while generating the reply.",
+                    }
+                ),
             }
             return
 

@@ -18,13 +18,14 @@ describe('learn signature components', () => {
     expect(onSeek).toHaveBeenCalledWith(252);
   });
 
-  it('MarkerNote highlights term and includes timestamp chip', () => {
+  it('MarkerNote renders clean non-hyperlink heading and includes timestamp chip', () => {
     render(
       <MarkerNote term="Gradient descent" timestampSeconds={600}>
         Iterative optimization algorithm.
       </MarkerNote>,
     );
-    expect(screen.getByText('Gradient descent')).toHaveClass('marker-underline');
+    const heading = screen.getByText('Gradient descent');
+    expect(heading).not.toHaveClass('marker-underline');
     expect(screen.getByText('10:00')).toBeTruthy();
   });
 

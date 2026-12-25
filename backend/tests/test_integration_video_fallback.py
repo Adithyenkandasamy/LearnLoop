@@ -11,12 +11,21 @@ from uuid import UUID, uuid4
 import app.models  # noqa: F401
 import pytest
 from app.core.config import Settings, get_settings
+from app.core.crypto import generate_encryption_key
 from app.core.db import Base, create_db_engine, get_db, get_sessionmaker
 from app.core.rate_limit import limiter
 from app.main import create_app
 from app.models.course import Course, CourseVideo, Video
-from app.models.enums import CourseSourceType, CourseStatus, JobStage, JobStatus
+from app.models.enums import (
+    CourseSourceType,
+    CourseStatus,
+    CredentialType,
+    JobStage,
+    JobStatus,
+    ValidationStatus,
+)
 from app.models.schedule import ProcessingJob
+from app.services.byok.service import BYOKService
 from app.services.llm.gemini import GEMINI_MAX_VIDEO_OFFSET_SECONDS, _build_video_part
 from app.services.llm.provider import LLMProvider, LLMProviderError, LLMResult, TokenUsage
 from app.services.pipeline.types import (
@@ -423,12 +432,58 @@ async def test_video_mode_fails_honestly_when_inaccessible_or_no_fallback(tmp_pa
     assert "yt-dlp missing" in exc_info2.value.message
 
 
+def _seed_valid_byok(
+    factory: sessionmaker[Session],
+    settings: Settings,
+    user_id: UUID,
+) -> None:
+    """Seed valid encrypted YouTube + Gemini + Groq BYOK credentials for test user."""
+    with factory() as db:
+        service = BYOKService(db, settings=settings)
+        yt = service.upsert_credential(
+            user_id,
+            provider="youtube",
+            credential_type=CredentialType.YOUTUBE,
+            api_key="yt-test-key-fallback-1234567890",
+        )
+        yt.validation_status = ValidationStatus.VALID
+
+        gemini = service.upsert_credential(
+            user_id,
+            provider="gemini",
+            credential_type=CredentialType.LLM,
+            api_key="gm-test-key-fallback-1234567890",
+        )
+        gemini.validation_status = ValidationStatus.VALID
+
+        groq = service.upsert_credential(
+            user_id,
+            provider="groq",
+            credential_type=CredentialType.LLM,
+            api_key="gq-test-key-fallback-1234567890",
+        )
+        groq.validation_status = ValidationStatus.VALID
+
+        service.update_ai_config(
+            user_id,
+            primary_provider_id=gemini.id,
+            backup_provider_id=groq.id,
+            primary_model="gemini-3.5-flash-lite",
+            backup_model="llama-3.3-70b-versatile",
+            fallback_enabled=True,
+        )
+        db.commit()
+
+
 def test_api_rejects_invalid_private_and_deleted_youtube_urls(tmp_path: Path) -> None:
     settings = Settings(
         environment="test",
         database_url=f"sqlite:///{(tmp_path / 'api_url.db').as_posix()}",
         jwt_secret="api-url-test-secret-32-chars-min!!",
         youtube_api_key="yt-test-key",
+        byok_encryption_key=generate_encryption_key(),
+        byok_enforce_setup=True,
+        platform_api_keys_enabled=False,
         rate_limit_default="500/minute",
         rate_limit_auth="100/minute",
     )
@@ -460,6 +515,7 @@ def test_api_rejects_invalid_private_and_deleted_youtube_urls(tmp_path: Path) ->
         )
         assert signup.status_code == 201
         hdr = {"Authorization": f"Bearer {signup.json()['access_token']}"}
+        _seed_valid_byok(factory, settings, UUID(signup.json()["user"]["id"]))
 
         bad = client.post(
             "/api/v1/courses",
@@ -470,7 +526,7 @@ def test_api_rejects_invalid_private_and_deleted_youtube_urls(tmp_path: Path) ->
         assert bad.json()["error"]["code"] == "invalid_youtube_url"
 
         with patch(
-            "app.api.routers.courses.YouTubeClient.get_video",
+            "app.services.youtube.client.YouTubeClient.get_video",
             new=AsyncMock(side_effect=PrivateVideoError("Video is private.")),
         ):
             priv = client.post(
@@ -482,7 +538,7 @@ def test_api_rejects_invalid_private_and_deleted_youtube_urls(tmp_path: Path) ->
             assert priv.json()["error"]["code"] == "youtube_video_private"
 
         with patch(
-            "app.api.routers.courses.YouTubeClient.get_video",
+            "app.services.youtube.client.YouTubeClient.get_video",
             new=AsyncMock(side_effect=DeletedVideoError("Video deleted.")),
         ):
             deleted = client.post(

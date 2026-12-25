@@ -18,11 +18,13 @@ from uuid import UUID, uuid4
 import app.models  # noqa: F401
 import pytest
 from app.core.config import Settings, get_settings
+from app.core.crypto import generate_encryption_key
 from app.core.db import Base, create_db_engine, get_db, get_sessionmaker
 from app.core.rate_limit import limiter
 from app.main import create_app
-from app.models.enums import CourseStatus, JobStatus
-from app.services.llm.provider import LLMProvider, LLMProviderError, LLMResult, TokenUsage
+from app.models.enums import CourseStatus, CredentialType, JobStatus, ValidationStatus
+from app.services.byok.service import BYOKService
+from app.services.llm.provider import LLMError, LLMProvider, LLMProviderError, LLMResult, TokenUsage
 from app.services.pipeline.types import (
     ChunkOutline,
     LessonNote,
@@ -214,6 +216,9 @@ def video_env(tmp_path: Path) -> Generator[tuple[TestClient, sessionmaker[Sessio
         gemini_model="gemini-3.5-flash-lite",
         anthropic_api_key=None,
         youtube_api_key=None,
+        byok_encryption_key=generate_encryption_key(),
+        byok_enforce_setup=True,
+        platform_api_keys_enabled=False,
         rate_limit_default="500/minute",
         rate_limit_auth="100/minute",
         rate_limit_ai="100/minute",
@@ -241,7 +246,51 @@ def video_env(tmp_path: Path) -> Generator[tuple[TestClient, sessionmaker[Sessio
     engine.dispose()
 
 
-def _signup_hdr(client: TestClient) -> dict[str, str]:
+def _seed_valid_byok(
+    factory: sessionmaker[Session],
+    settings: Settings,
+    user_id: UUID,
+) -> tuple[UUID, UUID]:
+    """Seed valid encrypted YouTube + Gemini + Groq BYOK credentials; return (gemini, groq)."""
+    with factory() as db:
+        service = BYOKService(db, settings=settings)
+        yt = service.upsert_credential(
+            user_id,
+            provider="youtube",
+            credential_type=CredentialType.YOUTUBE,
+            api_key="yt-test-key-video-workflow-12345",
+        )
+        yt.validation_status = ValidationStatus.VALID
+
+        gemini = service.upsert_credential(
+            user_id,
+            provider="gemini",
+            credential_type=CredentialType.LLM,
+            api_key="gm-test-key-video-workflow-12345",
+        )
+        gemini.validation_status = ValidationStatus.VALID
+
+        groq = service.upsert_credential(
+            user_id,
+            provider="groq",
+            credential_type=CredentialType.LLM,
+            api_key="gq-test-key-video-workflow-12345",
+        )
+        groq.validation_status = ValidationStatus.VALID
+
+        service.update_ai_config(
+            user_id,
+            primary_provider_id=gemini.id,
+            backup_provider_id=groq.id,
+            primary_model="gemini-3.5-flash-lite",
+            backup_model="llama-3.3-70b-versatile",
+            fallback_enabled=True,
+        )
+        db.commit()
+        return gemini.id, groq.id
+
+
+def _signup_hdr(client: TestClient) -> tuple[dict[str, str], UUID]:
     resp = client.post(
         "/api/v1/auth/signup",
         json={
@@ -252,14 +301,15 @@ def _signup_hdr(client: TestClient) -> dict[str, str]:
         },
     )
     assert resp.status_code == 201
-    return {"Authorization": f"Bearer {resp.json()['access_token']}"}
+    data = resp.json()
+    return {"Authorization": f"Bearer {data['access_token']}"}, UUID(data["user"]["id"])
 
 
 def test_single_video_auto_course_no_transcript(
     video_env: tuple[TestClient, sessionmaker[Session], Settings],
 ) -> None:
     client, factory, settings = video_env
-    hdr = _signup_hdr(client)
+    hdr, user_id = _signup_hdr(client)
     meta = VideoMetadata(
         video_id="aircAruvnKk",
         title="Neural Networks Chapter 1",
@@ -267,7 +317,25 @@ def test_single_video_auto_course_no_transcript(
         channel_title="3Blue1Brown",
         duration_seconds=600,
     )
-    with patch("app.api.routers.courses.YouTubeClient.get_video", new=AsyncMock(return_value=meta)):
+
+    # Strict BYOK: unconfigured user cannot create a YouTube course.
+    blocked = client.post(
+        "/api/v1/courses",
+        json={
+            "source_url": "https://www.youtube.com/watch?v=aircAruvnKk",
+            "daily_target_minutes": 30,
+        },
+        headers=hdr,
+    )
+    assert blocked.status_code == 403
+    assert blocked.json()["error"]["code"] == "byok_setup_incomplete"
+
+    gemini_id, groq_id = _seed_valid_byok(factory, settings, user_id)
+
+    with patch(
+        "app.services.youtube.client.YouTubeClient.get_video",
+        new=AsyncMock(return_value=meta),
+    ):
         created = client.post(
             "/api/v1/courses",
             json={
@@ -285,25 +353,64 @@ def test_single_video_auto_course_no_transcript(
     course_id = body["course"]["id"]
     job_id = UUID(body["job"]["id"])
 
-    # Missing GEMINI_API_KEY fails honestly (never fabricates from metadata).
-    with patch("app.workers.video_mode.get_settings", return_value=settings):
+    # Missing primary BYOK LLM fails honestly with byok_llm_required (never fabricates).
+    with factory() as db:
+        BYOKService(db, settings=settings).update_ai_config(
+            user_id,
+            primary_provider_id=None,
+            fields_set={"primary_provider_id"},
+        )
+        db.commit()
+    with patch("app.services.byok.service.get_settings", return_value=settings):
         failed = asyncio.run(run_job(job_id, session_factory=factory))
     assert failed is not None
     assert failed.status == JobStatus.FAILED
-    assert failed.error_code == "llm_api_key_missing"
+    assert failed.error_code == "byok_llm_required"
 
-    # Claude without transcript fails honestly with llm_video_provider_required.
-    claude_settings = settings.model_copy(
-        update={"llm_provider": "claude", "anthropic_api_key": "sk-test"}
-    )
+    # Unconfigured resolve_video_llm(None) enforces byok_llm_required (403) under strict BYOK.
+    from app.workers.video_mode import resolve_video_llm
+
+    with (
+        patch("app.workers.video_mode.get_settings", return_value=settings),
+        pytest.raises(LLMError) as exc_video,
+    ):
+        resolve_video_llm(None)
+    assert exc_video.value.code == "byok_llm_required"
+    assert exc_video.value.http_status == 403
+
+    # Non-video BYOK provider (Claude/Anthropic) without transcript fails honestly.
+    with factory() as db:
+        service = BYOKService(db, settings=settings)
+        anthropic = service.upsert_credential(
+            user_id,
+            provider="anthropic",
+            credential_type=CredentialType.LLM,
+            api_key="sk-ant-test-key-video-workflow-12345",
+        )
+        anthropic.validation_status = ValidationStatus.VALID
+        service.update_ai_config(
+            user_id,
+            primary_provider_id=anthropic.id,
+            backup_provider_id=groq_id,
+            primary_model="claude-sonnet-4-6",
+            backup_model="llama-3.3-70b-versatile",
+        )
+        db.commit()
     client.post(f"/api/v1/jobs/{job_id}/retry?run_worker=false", headers=hdr)
-    with patch("app.workers.video_mode.get_settings", return_value=claude_settings):
+    with patch("app.services.byok.service.get_settings", return_value=settings):
         failed_claude = asyncio.run(run_job(job_id, session_factory=factory))
     assert failed_claude is not None
     assert failed_claude.status == JobStatus.FAILED
     assert failed_claude.error_code == "llm_video_provider_required"
 
-    # Retry with Gemini-shaped test double -> full course built with zero transcript.
+    # Restore Gemini primary and retry with Gemini-shaped test double -> full course built.
+    with factory() as db:
+        BYOKService(db, settings=settings).update_ai_config(
+            user_id,
+            primary_provider_id=gemini_id,
+            primary_model="gemini-3.5-flash-lite",
+        )
+        db.commit()
     client.post(f"/api/v1/jobs/{job_id}/retry?run_worker=false", headers=hdr)
     fake_llm = FakeVideoLLM()
     done = asyncio.run(run_job(job_id, session_factory=factory, llm_factory=lambda: fake_llm))
@@ -330,8 +437,9 @@ def test_single_video_auto_course_no_transcript(
 def test_playlist_individual_video_processing_and_resume(
     video_env: tuple[TestClient, sessionmaker[Session], Settings],
 ) -> None:
-    client, factory, _settings = video_env
-    hdr = _signup_hdr(client)
+    client, factory, settings = video_env
+    hdr, user_id = _signup_hdr(client)
+    _seed_valid_byok(factory, settings, user_id)
     p_meta = PlaylistMetadata(
         playlist_id="PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi",
         title="Neural Networks Playlist",
@@ -344,7 +452,7 @@ def test_playlist_individual_video_processing_and_resume(
         ],
     )
     with patch(
-        "app.api.routers.courses.YouTubeClient.get_playlist",
+        "app.services.youtube.client.YouTubeClient.get_playlist",
         new=AsyncMock(return_value=p_meta),
     ):
         created = client.post(
@@ -393,8 +501,9 @@ def test_playlist_individual_video_processing_and_resume(
 def test_create_course_run_worker_atomic_claim_and_timeout(
     video_env: tuple[TestClient, sessionmaker[Session], Settings],
 ) -> None:
-    client, factory, _settings = video_env
-    hdr = _signup_hdr(client)
+    client, factory, settings = video_env
+    hdr, user_id = _signup_hdr(client)
+    _seed_valid_byok(factory, settings, user_id)
     meta = VideoMetadata(
         video_id="aircAruvnKk",
         title="Neural Networks Chapter 1",
@@ -404,7 +513,10 @@ def test_create_course_run_worker_atomic_claim_and_timeout(
     )
     mock_run_job = AsyncMock(return_value=None)
     with (
-        patch("app.api.routers.courses.YouTubeClient.get_video", new=AsyncMock(return_value=meta)),
+        patch(
+            "app.services.youtube.client.YouTubeClient.get_video",
+            new=AsyncMock(return_value=meta),
+        ),
         patch("app.api.routers.courses.run_job", new=mock_run_job),
     ):
         created = client.post(

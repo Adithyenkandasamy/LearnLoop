@@ -287,7 +287,9 @@ async def _run_checks(args: argparse.Namespace) -> int:
         print(f"\n=== LLM Checks ===\n  SKIPPED (missing {req} for provider={provider})")
         skipped_missing_key = True
     else:
-        llm = create_llm_provider_from_settings(settings, provider_override=provider)
+        # Standalone developer CLI script explicitly opts in to local .env keys.
+        cli_settings = settings.model_copy(update={"platform_api_keys_enabled": True})
+        llm = create_llm_provider_from_settings(cli_settings, provider_override=provider)
         llm_err = await _run_llm_checks(
             llm,
             video_id=vid or "local-video",

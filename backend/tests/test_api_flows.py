@@ -12,10 +12,13 @@ from uuid import UUID
 import app.models  # noqa: F401
 import pytest
 from app.core.config import Settings, get_settings
+from app.core.crypto import generate_encryption_key
 from app.core.db import Base, create_db_engine, get_db, get_sessionmaker
 from app.core.rate_limit import limiter
 from app.main import create_app
-from app.models.enums import JobStatus
+from app.models.auth import User
+from app.models.enums import CredentialType, JobStatus, ValidationStatus
+from app.services.byok.service import BYOKService
 from app.services.llm.provider import LLMProvider, LLMResult, TokenUsage
 from app.services.pipeline.types import (
     ChunkOutline,
@@ -163,6 +166,8 @@ def env(tmp_path: Path) -> Generator[tuple[TestClient, sessionmaker[Session], Se
         gemini_api_key=None,
         anthropic_api_key=None,
         youtube_api_key=None,
+        byok_encryption_key=generate_encryption_key(),
+        byok_enforce_setup=True,
         rate_limit_default="500/minute",
         rate_limit_auth="100/minute",
         rate_limit_ai="100/minute",
@@ -205,7 +210,47 @@ def _signup_header(client: TestClient, email: str = "learner@example.com") -> di
     return {"Authorization": f"Bearer {resp.json()['access_token']}"}
 
 
-def test_missing_api_keys_return_honest_503(
+def _configure_byok_for_email(
+    factory: sessionmaker[Session],
+    settings: Settings,
+    email: str = "learner@example.com",
+) -> None:
+    with factory() as db:
+        user = db.query(User).filter(User.email == email).one()
+        svc = BYOKService(db, settings=settings)
+        yt = svc.upsert_credential(
+            user.id,
+            provider="youtube",
+            credential_type=CredentialType.YOUTUBE,
+            api_key="AIzaSyFlowTestYouTubeKey000000000",
+        )
+        yt.validation_status = ValidationStatus.VALID
+        prim = svc.upsert_credential(
+            user.id,
+            provider="gemini",
+            credential_type=CredentialType.LLM,
+            api_key="AIzaSyFlowTestGeminiKey0000000000",
+        )
+        prim.validation_status = ValidationStatus.VALID
+        bak = svc.upsert_credential(
+            user.id,
+            provider="groq",
+            credential_type=CredentialType.LLM,
+            api_key="gsk_FlowTestGroqKey00000000000000",
+        )
+        bak.validation_status = ValidationStatus.VALID
+        svc.update_ai_config(
+            user.id,
+            primary_provider_id=prim.id,
+            backup_provider_id=bak.id,
+            primary_model="gemini-2.5-flash",
+            backup_model="llama-3.3-70b-versatile",
+            fallback_enabled=True,
+        )
+        db.commit()
+
+
+def test_missing_api_keys_return_honest_403(
     env: tuple[TestClient, sessionmaker[Session], Settings],
 ) -> None:
     client, _factory, _settings = env
@@ -223,8 +268,8 @@ def test_missing_api_keys_return_honest_503(
         json={"source_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"},
         headers=hdr,
     )
-    assert missing_yt.status_code == 503
-    assert missing_yt.json()["error"]["code"] == "youtube_api_key_missing"
+    assert missing_yt.status_code == 403
+    assert missing_yt.json()["error"]["code"] == "byok_youtube_required"
 
 
 def test_full_course_worker_schedule_progress_quiz_notes_analytics_flow(
@@ -232,6 +277,7 @@ def test_full_course_worker_schedule_progress_quiz_notes_analytics_flow(
 ) -> None:
     client, factory, settings = env
     hdr = _signup_header(client)
+    _configure_byok_for_email(factory, settings)
     fake_meta = VideoMetadata(
         video_id="dQw4w9WgXcQ",
         title="Linear Algebra Basics",
@@ -241,13 +287,13 @@ def test_full_course_worker_schedule_progress_quiz_notes_analytics_flow(
     )
 
     with patch(
-        "app.api.routers.courses.YouTubeClient.get_video",
+        "app.services.youtube.client.YouTubeClient.get_video",
         new=AsyncMock(return_value=fake_meta),
     ):
         created = client.post(
             "/api/v1/courses",
             json={
-                "source_url": "https://youtu.be/wRqJVxxA08c",
+                "source_url": "https://youtu.be/dQw4w9WgXcQ",
                 "daily_target_minutes": 45,
             },
             headers=hdr,
@@ -286,12 +332,19 @@ def test_full_course_worker_schedule_progress_quiz_notes_analytics_flow(
     assert srt_resp.json()["transcript"]["has_timestamps"] is True
     job_id = UUID(srt_resp.json()["job"]["id"])
 
-    # Run job without LLM key -> honest FAILED job (no fake data)
-    with patch("app.workers.job_worker.get_settings", return_value=settings):
+    # Remove primary LLM credential -> honest FAILED job (no platform key fallback)
+    with factory() as db:
+        u = db.query(User).filter(User.email == "learner@example.com").one()
+        svc = BYOKService(db, settings=settings)
+        cfg = svc.get_ai_config(u.id)
+        if cfg.primary_provider_id is not None:
+            svc.delete_credential(u.id, cfg.primary_provider_id)
+        db.commit()
+    with patch("app.services.byok.service.get_settings", return_value=settings):
         failed_job = asyncio.run(run_job(job_id, session_factory=factory))
     assert failed_job is not None
     assert failed_job.status == JobStatus.FAILED
-    assert failed_job.error_code == "llm_api_key_missing"
+    assert failed_job.error_code == "byok_llm_required"
 
     # Retry job and run with FakeLLMProvider
     retry = client.post(f"/api/v1/jobs/{job_id}/retry?run_worker=false", headers=hdr)
@@ -440,14 +493,14 @@ def test_full_course_worker_schedule_progress_quiz_notes_analytics_flow(
     assert "My Eigenvalue Note" in md.text
     assert "05:00" in md.text
 
-    # Assistant without ANTHROPIC_API_KEY returns honest 503
+    # Assistant without user's BYOK LLM credential returns honest 403
     asst = client.post(
         f"/api/v1/lessons/{lesson_id}/assistant/messages",
         json={"content": "What is an eigenvalue?"},
         headers=hdr,
     )
-    assert asst.status_code == 503
-    assert asst.json()["error"]["code"] == "llm_api_key_missing"
+    assert asst.status_code == 403
+    assert asst.json()["error"]["code"] == "byok_llm_required"
 
     # Streak summary + analytics reflect real data
     streaks = client.get("/api/v1/streaks/summary", headers=hdr)

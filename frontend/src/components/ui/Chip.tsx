@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
-export type ChipTone = 'neutral' | 'accent' | 'done' | 'highlight' | 'danger';
+export type ChipTone = 'neutral' | 'accent' | 'done' | 'success' | 'warning' | 'highlight' | 'danger';
 
 export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: ChipTone;
@@ -10,11 +10,13 @@ export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const TONE_CLASSES: Record<ChipTone, string> = {
-  neutral: 'bg-surface-2 border-border text-ink-muted',
-  accent: 'bg-accent/10 border-accent/40 text-accent-text',
-  done: 'bg-[var(--done-wash)] border-done/40 text-done',
-  highlight: 'bg-[var(--highlight-wash)] border-border text-ink',
-  danger: 'bg-[var(--danger-wash)] border-danger/40 text-danger',
+  neutral: 'bg-surface-2 border-border text-text-secondary',
+  accent: 'bg-accent-soft border-accent/35 text-accent-text',
+  done: 'bg-success-soft border-success/35 text-success',
+  success: 'bg-success-soft border-success/35 text-success',
+  warning: 'bg-warning-soft border-warning/35 text-[var(--warning-text)]',
+  highlight: 'bg-warning-soft border-warning/35 text-[var(--warning-text)]',
+  danger: 'bg-danger-soft border-danger/35 text-danger',
 };
 
 export function Chip({
@@ -29,7 +31,7 @@ export function Chip({
     <span
       className={cn(
         'inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-medium leading-5 whitespace-nowrap',
-        mono && 'font-mono tabular-nums',
+        mono && 'tabular-nums',
         TONE_CLASSES[tone],
         className,
       )}
@@ -59,11 +61,11 @@ export function SelectableChip({
       type={type}
       aria-pressed={selected}
       className={cn(
-        'inline-flex max-w-full items-center justify-center rounded-full border px-3 py-1 text-center text-[13px] font-medium transition-colors duration-fast ease-paper',
-        mono && 'font-mono tabular-nums',
+        'inline-flex max-w-full items-center justify-center rounded-full border px-3 py-1.5 text-center text-[13px] font-medium transition-colors duration-fast ease-paper',
+        mono && 'tabular-nums',
         selected
-          ? 'bg-ink border-ink text-surface'
-          : 'bg-surface border-border text-ink hover:bg-surface-2',
+          ? 'bg-accent-soft border-accent/60 text-accent-text'
+          : 'bg-surface-2 border-border text-text-secondary hover:bg-surface-hover hover:text-text',
         'disabled:opacity-50 disabled:cursor-not-allowed',
         className,
       )}

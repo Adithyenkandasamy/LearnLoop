@@ -14,20 +14,19 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary:
-    'bg-accent text-accent-ink border border-ink font-semibold shadow-stamp hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-stamp-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-stamp-none disabled:hover:translate-x-0 disabled:hover:translate-y-0 disabled:hover:shadow-stamp',
+  primary: 'kl-btn-primary border border-transparent font-semibold',
   secondary:
-    'bg-surface text-ink border border-border font-medium hover:bg-surface-2 hover:border-ink/40 active:bg-surface-2',
+    'bg-surface-2 text-text border border-border-strong font-medium hover:bg-surface-3 active:bg-surface-3 active:scale-[0.98]',
   ghost:
-    'bg-transparent text-ink border border-transparent font-medium hover:bg-surface-2 active:bg-border/60',
+    'bg-transparent text-text-secondary border border-transparent font-medium hover:bg-surface-2 hover:text-text active:bg-surface-3',
   danger:
-    'bg-danger text-[#FFF8F0] border border-ink font-semibold shadow-stamp hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-stamp-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-stamp-none dark:text-[#1A0E08]',
+    'bg-danger-soft text-danger border border-danger/40 font-medium hover:border-danger active:bg-danger/15',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-sm',
-  md: 'h-10 px-4 text-[14px] gap-2 rounded-sm',
-  lg: 'h-11 px-5 text-[15px] gap-2 rounded-sm',
+  sm: 'h-9 px-3 text-[13px] gap-1.5 rounded-sm',
+  md: 'h-11 px-4 text-[14px] gap-2 rounded-sm',
+  lg: 'h-12 px-5 text-[15px] gap-2 rounded-sm',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -56,7 +55,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={loading || undefined}
         className={cn(
           'inline-flex items-center justify-center whitespace-nowrap select-none',
-          'transition-all duration-fast ease-paper',
+          'transition-[background-color,border-color,color,transform,box-shadow] duration-fast ease-paper',
+          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-[3px]',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
@@ -65,12 +65,16 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {loading ? (
-          <Loader2 className="h-4 w-4 animate-spin shrink-0" strokeWidth={1.5} aria-hidden="true" />
+          <Loader2 className="h-4 w-4 animate-spin shrink-0" strokeWidth={1.75} aria-hidden="true" />
         ) : (
           leftIcon && <span className="shrink-0">{leftIcon}</span>
         )}
         {children}
-        {!loading && rightIcon && <span className="shrink-0">{rightIcon}</span>}
+        {!loading && rightIcon && (
+          <span className={cn('shrink-0', variant === 'primary' && 'kl-btn-arrow')}>
+            {rightIcon}
+          </span>
+        )}
       </button>
     );
   },
